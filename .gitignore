@@ -1,0 +1,18 @@
+# Generated output — not version-controlled
+derivatives/
+poc/derivatives/
+data/
+
+# renv — lockfile is tracked, installed packages are not
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+
+# R session / editor cruft
+.Rhistory
+.Rproj.user/
+*.swp
