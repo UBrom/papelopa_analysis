@@ -1,4 +1,4 @@
-# scripts/find_matched_subjects_cpar.R
+# poc/scripts/papelopa_find_matched_subjects_cpar.R
 #
 # Extracts VAS=70 predicted kPa for all subjects (both arms),
 # then finds the best-matched triplet (one per group) with
@@ -6,8 +6,11 @@
 #
 # Output: prints candidate triplets to console
 
-source("C:/Users/bromberg/papelopa_analysis/config.R")
-source("C:/Users/bromberg/papelopa_analysis/R/calibration_helpers.R")
+library(rprojroot)
+library(this.path)
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
+source(file.path(PROJECT_ROOT, "R", "papelopa_calibration_helpers.R"))
 
 library(R.matlab)
 

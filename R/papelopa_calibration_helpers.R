@@ -1,8 +1,8 @@
-# R/calibration_helpers.R
+# R/papelopa_calibration_helpers.R
 #
 # Reusable functions for reading calibration data from PAPELOPA files.
 #
-# Source via: source("C:/Users/bromberg/papelopa_analysis/R/calibration_helpers.R")
+# Source via: source("C:/Users/bromberg/papelopa_analysis/R/papelopa_calibration_helpers.R")
 
 library(R.matlab)
 

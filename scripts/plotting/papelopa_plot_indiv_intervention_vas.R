@@ -1,24 +1,24 @@
-# scripts/plot_indiv_intervention_vas.R
+# scripts/plotting/papelopa_plot_indiv_intervention_vas.R
 #
 # Plots VAS ratings across intervention days per subject.
 # - Blocks 1 (pre) and 16 (post) shown in distinct colors
 # - Blocks 2-15 (intervention) shown in main color
 # - Linear regression fitted on blocks 2:15 across all available days
 # - Missing days estimated from regression, shown as open circles
-# - One PNG per subject saved to derivatives/intervention_vas_plots/
+# - One PNG per subject saved to derivatives/indiv/intervention_vas/
 #
-# Usage: source in RStudio, or Rscript scripts/02_intervention_vas_plots.R
+# Usage: source in RStudio, or Rscript scripts/plotting/papelopa_plot_indiv_intervention_vas.R
 
-source("C:/Users/bromberg/papelopa_analysis/config.R")
-
+library(rprojroot)
+library(this.path)
 library(ggplot2)
 library(patchwork)
 
-# ── CONFIG ────────────────────────────────────────────────────────────────────
-PAPELOPA_DIR <- "C:/Users/bromberg/papelopa/"
-OUTPUT_DIR <- file.path(DERIVATIVES_DIR, "intervention_vas_plots")
-dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
 
+# ── CONFIG ────────────────────────────────────────────────────────────────────
+OUTPUT_DIR <- INTERVENTION_VAS_PLOTS_DIR
 N_BLOCKS    <- 16
 N_DAYS      <- 5
 MAIN_BLOCKS <- 2:15   # blocks used for regression
@@ -31,7 +31,7 @@ COLOR_LINE  <- "gray40"    # regression line
 COLOR_VAS70 <- "#CC0000"   # VAS=70 reference line
 
 # Group assignments (from randomization table)
-rand_table <- read.csv(file.path(PAPELOPA_DIR, "papelopa_randomization_table.csv"),
+rand_table <- read.csv(RANDOMIZATION_TABLE,
                        stringsAsFactors = FALSE)
 rand_table$subID <- gsub("\r", "", rand_table$subID)  # strip Windows line endings
 GROUP_MAP <- setNames(tolower(rand_table$Group), rand_table$subID)

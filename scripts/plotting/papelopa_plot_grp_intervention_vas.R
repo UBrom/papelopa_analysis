@@ -1,4 +1,4 @@
-# papelopa_plot_group_intervention_vas.R
+# papelopa_plot_grp_intervention_vas.R
 #
 # Plots group-level VAS ratings across intervention sessions.
 # Unit: one rating per block per session per subject.
@@ -10,16 +10,22 @@
 # Points: shape 21 (filled circle); fill = white (active), yellow (pre), orange (post)
 #
 # Input:  papelopa_analysis/data/master_table.csv
-# Output: papelopa_analysis/figures/papelopa_group_intervention_vas.png
+# Output: derivatives/grp/intervention_vas/papelopa_grp_intervention_vas.png
 
+library(rprojroot)
+library(this.path)
 library(dplyr)
 library(tidyr)
 library(ggplot2)
 
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
+
 # ── Configuration ─────────────────────────────────────────────────────────────
-MASTER_TABLE <- "C:/Users/bromberg/papelopa_analysis/data/master_table.csv"
-OUT_DIR      <- "C:/Users/bromberg/papelopa_analysis/figures"
-OUT_FILE     <- file.path(OUT_DIR, "papelopa_group_intervention_vas.png")
+MASTER_TABLE <- file.path(PROJECT_ROOT, "data", "master_table.csv")
+OUT_DIR      <- GRP_INTERVENTION_VAS_DIR
+OUT_FILE     <- file.path(OUT_DIR, "papelopa_grp_intervention_vas.png")
+
 
 N_BLOCKS   <- 16L
 N_SESSIONS <- 5L

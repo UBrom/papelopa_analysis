@@ -1,4 +1,4 @@
-# 06_build_master_table.R
+# papelopa_build_master_table.R
 #
 # Assembles all non-MRI intervention data into one analysis-ready data frame.
 # Unit of analysis: one row per block per session per subject.
@@ -17,9 +17,14 @@
 # Run from RStudio with working directory set to the project root
 # (parent of papelopa/ and papelopa_analysis/).
 
+library(rprojroot)
+library(this.path)
 library(dplyr)
 library(tidyr)
 library(R.matlab)
+
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 SOURCEDATA   <- "C:/Users/bromberg/papelopa/sourcedata"
@@ -27,10 +32,10 @@ RAND_TABLE   <- "C:/Users/bromberg/papelopa/papelopa_randomization_table.csv"
 OUT_DIR      <- "C:/Users/bromberg/papelopa_analysis/data"
 OUT_FILE     <- file.path(OUT_DIR, "master_table.csv")
 EXCLUDED_FILE <- file.path(OUT_DIR, "excluded_subjects_table.csv")
-
 # Subjects excluded from all group-level analyses (kept in a separate table
-# below rather than dropped outright, in case they're needed for deep-dives)
-EXCLUDED_SUBS <- c(6, 10, 11, 14, 16, 17, 21, 23, 24)
+# below rather than dropped outright, in case they're needed for deep-dives).
+# EXCLUDED_SUBS is defined in config.R — single source of truth, shared
+# with all downstream plotting scripts.
 
 # Protocol constants
 N_BLOCKS     <- 16L   # total blocks per session (incl. pre/post)

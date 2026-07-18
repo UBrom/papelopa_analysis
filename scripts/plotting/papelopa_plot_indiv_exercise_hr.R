@@ -1,4 +1,4 @@
-# plot_exercise_hr.R
+# papelopa_plot_indiv_exercise_hr.R
 #
 # Plots HR from a GoldenCheetah Manual Erg Mode CSV, with rating breaks
 # shaded using block timing from the MATLAB block_summary CSV.

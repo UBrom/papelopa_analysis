@@ -1,4 +1,4 @@
-# scripts/01_participant_log.R
+# scripts/papelopa_participant_log.R
 #
 # Builds and updates the PAPELOPA participant log.
 # Checks for presence of all expected data files per subject,
@@ -8,7 +8,7 @@
 # Safe to re-run — manually edited columns (notes, manual QC overrides)
 # are preserved if the CSV already exists.
 #
-# Usage: source in RStudio, or Rscript scripts/01_participant_log.R
+# Usage: source in RStudio, or Rscript scripts/papelopa_participant_log.R
 
 source("C:/Users/bromberg/papelopa_analysis/config.R")
 library(R.matlab)

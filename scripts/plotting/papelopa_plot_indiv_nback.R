@@ -1,4 +1,4 @@
-# plot_indiv_nback.R
+# scripts/plotting/papelopa_plot_indiv_nback.R
 #
 # Plots n-back hit-rate and false-alarm-rate for a single subject.
 # Unit: one rate per active block per session (cognition group only).
@@ -6,21 +6,23 @@
 # Y-axis: rate (0-1) — hit-rate = hits / n_targets, false-rate = false / n_nontargets
 # Facets: one panel per session
 #
-# Input:  papelopa_analysis/data/master_table.csv
-# Output: papelopa_analysis/figures/indiv_nback/<sub_id>_nback.png
+# Input:  data/master_table.csv
+# Output: derivatives/indiv/nback/<sub_id>_nback.png
 #
 # Run from RStudio with SUB_ID set at the top.
-
+library(rprojroot)
+library(this.path)
 library(dplyr)
 library(tidyr)
 library(ggplot2)
 
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
+
 # ── Configuration ─────────────────────────────────────────────────────────────
-MASTER_TABLE <- "C:/Users/bromberg/papelopa_analysis/data/master_table.csv"
-OUT_DIR      <- "C:/Users/bromberg/papelopa_analysis/figures/indiv_nback"
-
+MASTER_TABLE <- file.path(PROJECT_ROOT, "data", "master_table.csv")
+OUT_DIR      <- NBACK_PLOTS_DIR
 SUB_ID <- "sub-034"   # <-- set subject here
-
 # ── Colours ───────────────────────────────────────────────────────────────────
 RATE_COLS <- c(
   "Hit rate"   = "#2471A3",

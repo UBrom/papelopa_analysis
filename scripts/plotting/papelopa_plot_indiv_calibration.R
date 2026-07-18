@@ -1,4 +1,4 @@
-# scripts/01_calibration_plots.R
+# scripts/papelopa_plot_indiv_calibration.R
 #
 # Generates calibration regression plots for all subjects.
 # - Heat:     regression line + all raw data points (arm-specific files)
@@ -7,12 +7,16 @@
 #             other arm labelled "raw data not available"
 #             NOTE: as of sub-029 raw data was preserved for both arms
 #
-# One PNG per subject saved to derivatives/calibration_plots/.
+# One PNG per subject saved to derivatives/indiv/calibration/.
 #
-# Usage: source in RStudio, or Rscript scripts/01_calibration_plots.R
+# Usage: source in RStudio, or Rscript scripts/papelopa_plot_indiv_calibration.R
 
-source("C:/Users/bromberg/papelopa_analysis/config.R")
-source("C:/Users/bromberg/papelopa_analysis/R/calibration_helpers.R")
+
+library(rprojroot)
+library(this.path)
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
+source(file.path(PROJECT_ROOT, "R", "papelopa_calibration_helpers.R"))
 
 library(ggplot2)
 library(patchwork)

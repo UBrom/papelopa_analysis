@@ -1,14 +1,17 @@
 # =============================================================================
-# scripts/05_cpar_condition_comparison.R
+# poc/scripts/papelopa_cpar_condition_comparison.R
 # Compare CPAR pressure waveforms across the three intervention conditions
 # on a continuous session timeline, showing all peaks, ISI, and ITI.
 #
 # Proof-of-concept: sub-100 (exercise), sub-101 (cognition), sub-102 (control)
 # all at ~60 kPa, 1 block, 6 peaks.
 # =============================================================================
+library(rprojroot)
+library(this.path)
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
+source(file.path(PROJECT_ROOT, "R", "papelopa_cpar_helpers.R"))
 
-source(here::here("config.R"))
-source(here::here("R", "cpar_helpers.R"))
 
 library(ggplot2)
 library(dplyr)
@@ -69,6 +72,6 @@ p <- ggplot(df, aes(x = time_abs_s, y = pressure_kpa, colour = condition)) +
 
 print(p)
 
-out_path <- file.path(FIGURES_DIR, "cpar_condition_comparison.png")
+out_path <- file.path(POC_DIR, "cpar_condition_comparison.png")
 ggsave(out_path, plot = p, width = 10, height = 7, dpi = 150)
 cat("Figure saved to:", out_path, "\n")

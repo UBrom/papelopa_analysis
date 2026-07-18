@@ -1,5 +1,5 @@
 # =============================================================================
-# R/cpar_helpers.R
+# R/papelopa_cpar_helpers.R
 # Reusable functions for reading CPAR .mat and trial-log files.
 #
 # MAT structure:
