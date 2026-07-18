@@ -1,7 +1,7 @@
-# scripts/plotting/plot_indiv_mri_behav_accuracy.R
+# scripts/plotting/papelopa_plot_indiv_mri_vas_accuracy.R
 #
 # Per-subject MRI behavioural VAS ACCURACY plot.
-# Companion to plot_indiv_mri_behav.R (which shows raw rating traces).
+# Companion to papelopa_plot_indiv_mri_vas.R (which shows raw rating traces).
 # This script asks a different question: how close did ratings land to
 # their target VAS, and did that change from sess-01 to sess-02?
 #
@@ -13,23 +13,20 @@
 #   L3: deviation ~ target | modality x side, dodge = session
 #
 # Block is deliberately NOT folded in here — that level of detail already
-# lives in plot_indiv_mri_behav.R. Revisit if a block-level question
+# lives in papelopa_plot_indiv_mri_vas.R. Revisit if a block-level question
 # (e.g. habituation/sensitization) comes up later.
 
-source("C:/Users/bromberg/papelopa_analysis/config.R")
-
+library(rprojroot)
+library(this.path)
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
 library(ggplot2)
 library(dplyr)
 library(readr)
-
-# TODO: get_arm(), opposite(), and load_mri_behav() are currently duplicated
-# from plot_indiv_mri_behav.R. Once both scripts are stable, pull these into
-# a shared R/mri_behav_helpers.R (same pattern as calibration_helpers.R /
-# cpar_helpers.R) and source() it from both places instead.
-
-ACCURACY_PLOTS_DIR <- file.path(dirname(SOURCEDATA_DIR),
-                                 "derivatives", "mri_behav_accuracy_plots")
-dir.create(ACCURACY_PLOTS_DIR, recursive = TRUE, showWarnings = FALSE)
+# TODO: get_arm(), opposite(), and load_mri_vas() are currently duplicated
+# from papelopa_plot_indiv_mri_vas.R. Once both scripts are stable, pull these into
+# a shared R/papelopa_mri_vas_helpers.R (same pattern as papelopa_calibration_helpers.R /
+# papelopa_cpar_helpers.R) and source() it from both places instead.
 
 COLOR_SESS1 <- "#2166ac"   # blue  — sess-01
 COLOR_SESS2 <- "#1a9641"   # green — sess-02
@@ -53,7 +50,7 @@ get_arm <- function(stim, block, side, domain) {
   )
 }
 
-load_mri_behav <- function(sub_id, sourcedata) {
+load_mri_vas <- function(sub_id, sourcedata) {
   chunks <- list()
   for (sess in 1:2) {
     for (blk in 1:4) {
@@ -86,9 +83,9 @@ prep_accuracy_data <- function(sub_id, sourcedata, rand) {
   side   <- tolower(sub_rand$Side)
   domain <- tolower(sub_rand$Domain)
 
-  dat <- load_mri_behav(sub_id, sourcedata)
+  dat <- load_mri_vas(sub_id, sourcedata)
   if (is.null(dat)) {
-    message(sub_id, ": no MRI behav data found"); return(NULL)
+    message(sub_id, ": no MRI VAS data found"); return(NULL)
   }
 
   dat |>
@@ -157,7 +154,7 @@ run_accuracy_plots <- function(sub_id, sourcedata = SOURCEDATA_DIR, rand = rand)
   )
 
   for (lvl in names(specs)) {
-    out_file <- file.path(ACCURACY_PLOTS_DIR,
+    out_file <- file.path(MRI_VAS_ACCURACY_PLOTS_DIR,
                           sprintf("%s_accuracy_%s.png", sub_id, lvl))
     ggsave(out_file, specs[[lvl]], width = 7, height = 5, dpi = 150)
   }

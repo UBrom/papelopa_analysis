@@ -1,22 +1,20 @@
-# scripts/01b_plot_mri_behav.R
+# scripts/plotting/papelopa_plot_indiv_mri_vas.R
 #
-# Per-subject MRI behavioural plot.
+# Per-subject MRI VAS plot.
 # Layout: 2 rows (Heat / Pressure) × 4 columns (Block 1–4)
 # Color:    sess-01 (blue) vs sess-02 (green)
 # Linetype: left arm (solid) vs right arm (dashed)
 # Points:   filled by VAS target (30 / 50 / 70)
 #
-# One PNG per subject saved to derivatives/mri_behav_plots/.
-
-source("C:/Users/bromberg/papelopa_analysis/config.R")
-
+# One PNG per subject saved to derivatives/indiv/mri_vas/.
+library(rprojroot)
+library(this.path)
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
 library(ggplot2)
 library(dplyr)
 library(readr)
 
-MRI_BEHAV_PLOTS_DIR <- file.path(dirname(SOURCEDATA_DIR),
-                                  "derivatives", "mri_behav_plots")
-dir.create(MRI_BEHAV_PLOTS_DIR, recursive = TRUE, showWarnings = FALSE)
 
 COLOR_SESS1 <- "#2166ac"   # blue  — sess-01
 COLOR_SESS2 <- "#1a9641"   # green — sess-02
@@ -49,7 +47,7 @@ get_arm <- function(stim, block, side, domain) {
 
 # ── LOAD ──────────────────────────────────────────────────────────────────────
 
-load_mri_behav <- function(sub_id, sourcedata) {
+load_mri_vas <- function(sub_id, sourcedata) {
   chunks <- list()
   for (sess in 1:2) {
     for (blk in 1:4) {
@@ -72,7 +70,7 @@ load_mri_behav <- function(sub_id, sourcedata) {
 
 # ── PLOT ──────────────────────────────────────────────────────────────────────
 
-plot_mri_behav <- function(sub_id, sourcedata, rand) {
+plot_mri_vas <- function(sub_id, sourcedata, rand) {
 
   # Subject info from randomization table
   sub_num  <- as.integer(sub(("sub-"), "", sub_id))
@@ -84,9 +82,9 @@ plot_mri_behav <- function(sub_id, sourcedata, rand) {
   side   <- tolower(sub_rand$Side)
   domain <- tolower(sub_rand$Domain)
 
-  dat <- load_mri_behav(sub_id, sourcedata)
+  dat <- load_mri_vas(sub_id, sourcedata)
   if (is.null(dat)) {
-    message(sub_id, ": no MRI behav data found"); return(NULL)
+    message(sub_id, ": no MRI VAS data found"); return(NULL)
   }
 
   dat <- dat |>
@@ -152,13 +150,13 @@ for (sub_dir in sub_dirs) {
   sub_id <- basename(sub_dir)
 
   result <- tryCatch({
-    p <- plot_mri_behav(sub_id, SOURCEDATA_DIR, rand)
+    p <- plot_mri_vas(sub_id, SOURCEDATA_DIR, rand)
     if (is.null(p)) {
       skipped[[sub_id]] <- "no data or not in randomization table"
       NULL
     } else {
-      outpath <- file.path(MRI_BEHAV_PLOTS_DIR,
-                           paste0(sub_id, "_mri_behav.png"))
+      outpath <- file.path(MRI_VAS_PLOTS_DIR,
+                           paste0(sub_id, "_mri_vas.png"))
       ggsave(outpath, p, width = 14, height = 7, dpi = 150)
       outpath
     }
