@@ -41,8 +41,8 @@ GROUP_COLS_ALL <- c(
 # ── Groups to include ─────────────────────────────────────────────
 # Uncomment the line you want:
 # GROUPS_TO_PLOT <- c("controle")
-# GROUPS_TO_PLOT <- c("controle", "cognition")
-GROUPS_TO_PLOT <- c("controle", "cognition", "exercise")
+GROUPS_TO_PLOT <- c("controle", "cognition")
+# GROUPS_TO_PLOT <- c("controle", "cognition", "exercise")
 
 GROUP_COLS <- GROUP_COLS_ALL[GROUPS_TO_PLOT]
 COL_PRE  <- "#F4D03F"

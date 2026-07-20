@@ -39,7 +39,8 @@ dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 
-GROUPS_TO_PLOT <- c("cognition", "controle", "exercise")
+# GROUPS_TO_PLOT <- c("cognition", "controle", "exercise")
+GROUPS_TO_PLOT <- c("cognition", "controle")
 
 GROUP_COLS <- c(
   cognition = "#2471A3",
@@ -63,6 +64,10 @@ rand$subID <- as.integer(gsub("\r", "", rand$subID))
 # ── LOAD ──────────────────────────────────────────────────────────────────────
 
 load_mri_vas <- function(sub_id, sourcedata) {
+  mri_vas_col_names <- c("sub", "day", "block", "trial", "stim",
+                         "intensity_VAS", "intensity_kPA_temp", "response",
+                         "resp_onset", "rating", "rating_rt")
+  
   chunks <- list()
   for (sess in 1:2) {
     for (blk in 1:4) {
@@ -72,7 +77,8 @@ load_mri_vas <- function(sub_id, sourcedata) {
       files <- list.files(dir_path, pattern = "_behav\\.tsv$",
                           full.names = TRUE)
       if (length(files) == 0) next
-      d       <- read_tsv(files[1], show_col_types = FALSE)
+      d       <- read_tsv(files[1], skip = 1, col_names = mri_vas_col_names,
+                          show_col_types = FALSE)
       d$sess  <- sess
       d$block <- blk
       chunks[[length(chunks) + 1]] <- d
@@ -81,7 +87,6 @@ load_mri_vas <- function(sub_id, sourcedata) {
   if (length(chunks) == 0) return(NULL)
   bind_rows(chunks)
 }
-
 
 # ── COLLECT ALL SUBJECTS ──────────────────────────────────────────────────────
 

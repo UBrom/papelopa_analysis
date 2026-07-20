@@ -16,16 +16,42 @@ library(ggplot2)
 library(dplyr)
 
 # ── Configuration ─────────────────────────────────────────────────────────────
-SOURCEDATA_ROOT <- "C:/Users/bromberg/papelopa/sourcedata"
+library(rprojroot)
+library(this.path)
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
 
-sub_id  <- "sub-015"
-sess_id <- "sess-01"
+# ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
+sub_input <- if (interactive()) {
+  trimws(readline("Subject ID (e.g. 015 or sub-015): "))
+} else {
+  ""
+}
+if (!nzchar(sub_input)) stop("Subject ID required.")
+sub_id <- if (grepl("^sub-", sub_input)) sub_input else paste0("sub-", sub_input)
+
+if (!sub_id %in% list.files(SOURCEDATA_DIR)) {
+  stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_id)
+}
+
+sess_input <- if (interactive()) {
+  trimws(readline("Session ID (e.g. 01 or sess-01) [Enter for sess-01]: "))
+} else {
+  ""
+}
+sess_id <- if (!nzchar(sess_input)) {
+  "sess-01"
+} else if (grepl("^sess-", sess_input)) {
+  sess_input
+} else {
+  paste0("sess-", formatC(as.integer(sess_input), width = 2, flag = "0"))
+}
 
 # ── Resolve directories ────────────────────────────────────────────────────────
 sub_id_nohyphen  <- gsub("-", "", sub_id)           # sub015
 sess_num         <- gsub("sess-0*", "", sess_id)    # 5  (strip leading zeros)
 
-intervention_dir <- file.path(SOURCEDATA_ROOT, sub_id, "intervention", sess_id)
+intervention_dir <- file.path(SOURCEDATA_DIR, sub_id, "intervention", sess_id)
 
 intervention_contents <- tryCatch(list.files(intervention_dir), error = function(e) character(0))
 beh_contents <- tryCatch(list.files(intervention_dir), error = function(e) character(0))
@@ -200,7 +226,7 @@ p <- ggplot(gc, aes(x = secs)) +
     plot.margin        = margin(12, 16, 10, 10)
   )
 
-# ── Save ───────────────────────────────────────────────────────────────────────
-out_file <- file.path(intervention_dir, paste0(sub_id, "_", sess_id, "_exercise_hr.png"))
+# ---- save file ---------------------------------------------------------------
+out_file <- file.path(EXERCISE_HR_PLOTS_DIR, paste0(sub_id, "_", sess_id, "_exercise_hr.png"))
 ggsave(out_file, plot = p, width = 12, height = 4, dpi = 150)
 message("Saved: ", out_file)

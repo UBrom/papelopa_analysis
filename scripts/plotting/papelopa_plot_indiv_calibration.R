@@ -191,6 +191,24 @@ sub_dirs <- sub_dirs[grepl("sub-\\d+$", sub_dirs)]
 
 if (length(sub_dirs) == 0) stop("No subject directories found in ", SOURCEDATA_DIR)
 
+
+# ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
+# Individual plots don't need to be regenerated for everyone each run.
+# Enter for all subjects.
+
+sub_input <- if (interactive()) {
+  trimws(readline("Subject ID to plot (e.g. 013 or sub-013), or Enter for all: "))
+} else {
+  ""
+}
+
+if (nzchar(sub_input)) {
+  if (!grepl("^sub-", sub_input)) sub_input <- paste0("sub-", sub_input)
+  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_input]
+  if (length(sub_dirs) == 0) stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_input)
+}
+
+
 processed <- c()
 skipped   <- list()
 

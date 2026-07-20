@@ -31,6 +31,7 @@ GRP_DIR         <- file.path(DERIVATIVES_DIR, "grp")
 
 CALIB_PLOTS_DIR             <- file.path(INDIV_DIR, "calibration")
 FTP_PLOTS_DIR                <- file.path(INDIV_DIR, "ftp")
+EXERCISE_HR_PLOTS_DIR         <- file.path(INDIV_DIR, "exercise_hr")
 NBACK_PLOTS_DIR               <- file.path(INDIV_DIR, "nback")
 INTERVENTION_VAS_PLOTS_DIR    <- file.path(INDIV_DIR, "intervention_vas")
 MRI_VAS_PLOTS_DIR              <- file.path(INDIV_DIR, "mri_vas")
@@ -38,6 +39,8 @@ MRI_VAS_ACCURACY_PLOTS_DIR     <- file.path(INDIV_DIR, "mri_vas_accuracy")
 
 GRP_INTERVENTION_VAS_DIR <- file.path(GRP_DIR, "intervention_vas")
 GRP_MRI_VAS_DIR            <- file.path(GRP_DIR, "mri_vas")
+GRP_VAS_SUMMARY_DIR <- file.path(GRP_DIR, "summary_vas")
+GRP_VAS_DEVIATION_DIR <- file.path(GRP_DIR, "deviation_vas")
 
 MANUAL_DATA_DIR <- file.path(PROJECT_ROOT, "manually_inserted_data")
 POC_DIR         <- file.path(PROJECT_ROOT, "poc", "derivatives")
@@ -66,11 +69,11 @@ COLOR_LEFT  <- "#E07B54"
 COLOR_RIGHT <- "#5B8DB8"
 
 # ── CREATE OUTPUT DIRS IF NEEDED ─────────────────────────────────────────────────
-for (d in c(CALIB_PLOTS_DIR, FTP_PLOTS_DIR, NBACK_PLOTS_DIR,
+for (d in c(CALIB_PLOTS_DIR, FTP_PLOTS_DIR, EXERCISE_HR_PLOTS_DIR, NBACK_PLOTS_DIR,
             INTERVENTION_VAS_PLOTS_DIR, MRI_VAS_PLOTS_DIR, MRI_VAS_ACCURACY_PLOTS_DIR,
             GRP_INTERVENTION_VAS_DIR, GRP_MRI_VAS_DIR, POC_DIR)) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
 # ── EXCLUDED SUBJECTS ────────────────────────────────────────────────────────────
-EXCLUDED_SUBS <- c(6, 10, 11, 14, 16, 17, 21, 23, 24, 37)
+EXCLUDED_SUBS <- c(6, 10, 11, 14, 16, 17, 21, 23, 24, 37, 38)
