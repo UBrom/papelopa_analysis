@@ -308,6 +308,54 @@ for (sub_dir in sub_dirs) {
 master   <- bind_rows(all_rows)
 excluded <- bind_rows(excluded_rows)
 
+# ============================================================================
+# Apply missing data rules
+# ============================================================================
+# Load missing data rules (sub, session, block, data_type, reason)
+MISSING_DATA_RULES_PATH <- file.path(PROJECT_ROOT, "config", "missing_data_rules.csv")
+if (file.exists(MISSING_DATA_RULES_PATH)) {
+  missing_data_rules <- vroom(MISSING_DATA_RULES_PATH, col_types = "ccccc")
+  
+  # Apply each rule to both master and excluded tables
+  for (table_name in c("master", "excluded")) {
+    tbl <- if (table_name == "master") master else excluded
+    
+    if (nrow(tbl) == 0) next  # Skip if table is empty
+    
+    for (i in seq_len(nrow(missing_data_rules))) {
+      rule <- missing_data_rules[i, ]
+      sub <- rule$sub
+      sess <- rule$session
+      block_spec <- rule$block
+      data_col <- rule$data_type
+      
+      # Check if column exists
+      if (!data_col %in% names(tbl)) {
+        warning(sprintf("Column '%s' not found in %s table for rule: %s %s", 
+                        data_col, table_name, sub, sess))
+        next
+      }
+      
+      # Build filter: sub_id and session always match
+      mask <- tbl$sub_id == sub & tbl$session == sess
+      
+      # Add block filter if not "all"
+      if (block_spec != "all") {
+        block_nums <- as.numeric(strsplit(block_spec, ",")[[1]])
+        mask <- mask & tbl$block %in% block_nums
+      }
+      
+      # Set the column to NA where mask is TRUE
+      tbl[[data_col]][mask] <- NA_real_
+    }
+    
+    # Update the table
+    if (table_name == "master") master <- tbl else excluded <- tbl
+  }
+} else {
+  warning(sprintf("Missing data rules file not found: %s", MISSING_DATA_RULES_PATH))
+}
+
 # Reorder columns cleanly (same layout for both tables)
 col_order <- c("sub_id", "group", "domain_first", "session", "block", "block_type",
                "vas_rating",
@@ -316,12 +364,10 @@ col_order <- c("sub_id", "group", "domain_first", "session", "block", "block_typ
                "nback_hits", "nback_false", "nback_rt",
                "mean_watts", "target_watts", "on_target", "borg_rating",
                "ftp_value", "ftp_zone")
-
 master <- master |> select(all_of(col_order))
 write.csv(master, OUT_FILE, row.names = FALSE)
 message("\nMaster table written: ", nrow(master), " rows × ", ncol(master),
         " columns\n→ ", OUT_FILE)
-
 if (nrow(excluded) > 0) {
   excluded <- excluded |> select(all_of(col_order))
   write.csv(excluded, EXCLUDED_FILE, row.names = FALSE)
