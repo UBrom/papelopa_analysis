@@ -13,6 +13,9 @@
 # ── PROJECT ROOT (self-anchoring) ──────────────────────────────────────────────
 library(rprojroot)
 library(this.path)
+library(tidyverse)
+library(vroom)
+
 if (!exists("PROJECT_ROOT")) {
   PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 }
@@ -41,12 +44,35 @@ GRP_INTERVENTION_VAS_DIR <- file.path(GRP_DIR, "intervention_vas")
 GRP_MRI_VAS_DIR            <- file.path(GRP_DIR, "mri_vas")
 GRP_VAS_SUMMARY_DIR <- file.path(GRP_DIR, "summary_vas")
 GRP_VAS_DEVIATION_DIR <- file.path(GRP_DIR, "deviation_vas")
+GRP_MRI_VAS_ACCURACY_DIR <- file.path(GRP_DIR, "mri_vas_accuracy")
 
 MANUAL_DATA_DIR <- file.path(PROJECT_ROOT, "manually_inserted_data")
 POC_DIR         <- file.path(PROJECT_ROOT, "poc", "derivatives")
 
 # NOTE: FIGURES_DIR / TABLES_DIR (old outputs/figures, outputs/tables) removed —
 # that folder no longer exists post-reorg. See flag below before deleting for real.
+
+# ── Groups to include ─────────────────────────────────────────────
+# Uncomment the line you want:
+# GROUPS_TO_PLOT <- c("controle")
+# GROUPS_TO_PLOT <- c("controle", "cognition")
+GROUPS_TO_PLOT <- c("controle", "cognition", "exercise")
+
+
+# ── Colours ───────────────────────────────────────────────────────────────────
+GROUP_COLS_ALL <- c(
+  cognition = "#2471A3",
+  controle  = "#717D7E",
+  exercise  = "#1E8449"
+)
+
+
+GROUP_COLS <- GROUP_COLS_ALL[GROUPS_TO_PLOT]
+
+COL_PRE  <- "#F4D03F"
+COL_POST <- "#E67E22"
+
+BLOCK_COLS <- c(COL_PRE,COL_POST)
 
 # ── STUDY PARAMETERS ────────────────────────────────────────────────────────────
 N_SUBJECTS_TARGET  <- 90

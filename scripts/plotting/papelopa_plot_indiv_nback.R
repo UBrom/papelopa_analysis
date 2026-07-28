@@ -16,13 +16,18 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
+# ── Configuration ─────────────────────────────────────────────────────────────
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
-
-# ── Configuration ─────────────────────────────────────────────────────────────
 MASTER_TABLE <- file.path(PROJECT_ROOT, "data", "master_table.csv")
 OUT_DIR      <- NBACK_PLOTS_DIR
-SUB_ID <- "sub-034"   # <-- set subject here
+
+if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
+  # Interactive prompt (your existing code)
+  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
+  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
+}
+
 # ── Colours ───────────────────────────────────────────────────────────────────
 RATE_COLS <- c(
   "Hit rate"   = "#2471A3",
@@ -35,7 +40,7 @@ master <- read.csv(MASTER_TABLE, stringsAsFactors = FALSE)
 if (!dir.exists(OUT_DIR)) dir.create(OUT_DIR, recursive = TRUE)
 
 df <- master |>
-  filter(sub_id == SUB_ID,
+  filter(sub_id == SELECTED_SUB,
          group == "cognition",
          block_type == "active") |>
   select(session, block, nback_hits, nback_false) |>
@@ -49,7 +54,7 @@ df <- master |>
   )
 
 if (nrow(df) == 0 || all(is.na(df$rate))) {
-  stop("No n-back data found for ", SUB_ID,
+  stop("No n-back data found for ", SELECTED_SUB,
        " — check sub_id, group (must be 'cognition'), and that master_table.csv is up to date.")
 }
 
@@ -62,7 +67,7 @@ p <- ggplot(df, aes(x = block, y = rate, colour = metric)) +
   scale_x_continuous(breaks = 2:15) +
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
   labs(
-    title = paste0(SUB_ID, " — n-back performance"),
+    title = paste0("sub-", SELECTED_SUB, " — n-back performance"),
     x = "Block",
     y = "Rate"
   ) +
@@ -73,7 +78,7 @@ p <- ggplot(df, aes(x = block, y = rate, colour = metric)) +
     strip.text = element_text(face = "bold")
   )
 
-out_file <- file.path(OUT_DIR, paste0(SUB_ID, "_nback.png"))
+out_file <- file.path(OUT_DIR, paste0("sub-", SELECTED_SUB, "_nback.png"))
 ggsave(out_file, p, width = 14, height = 4, dpi = 150)
 message("Saved: ", out_file)
 

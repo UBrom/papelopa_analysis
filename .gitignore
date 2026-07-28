@@ -2,6 +2,7 @@
 derivatives/
 poc/derivatives/
 data/
+reports/*.html
 
 # renv — lockfile is tracked, installed packages are not
 renv/library/
@@ -16,3 +17,4 @@ renv/staging/
 .Rhistory
 .Rproj.user/
 *.swp
+.positai

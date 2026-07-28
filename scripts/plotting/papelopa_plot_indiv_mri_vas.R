@@ -9,11 +9,19 @@
 # One PNG per subject saved to derivatives/indiv/mri_vas/.
 library(rprojroot)
 library(this.path)
-PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
-source(file.path(PROJECT_ROOT, "config.R"))
 library(ggplot2)
 library(dplyr)
 library(readr)
+
+# ── CONFIG ────────────────────────────────────────────────────────────────────
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
+
+if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
+  # Interactive prompt (your existing code)
+  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
+  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
+}
 
 
 COLOR_SESS1 <- "#2166ac"   # blue  — sess-01

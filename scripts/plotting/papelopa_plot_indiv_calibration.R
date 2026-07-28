@@ -11,15 +11,26 @@
 #
 # Usage: source in RStudio, or Rscript scripts/papelopa_plot_indiv_calibration.R
 
-
 library(rprojroot)
 library(this.path)
+library(ggplot2)
+library(patchwork)
+
+# ── Configuration ─────────────────────────────────────────────────────────────
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
 source(file.path(PROJECT_ROOT, "R", "papelopa_calibration_helpers.R"))
 
-library(ggplot2)
-library(patchwork)
+if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
+  # Interactive prompt (your existing code)
+  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
+  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
+}
+
+# If called from batch wrapper, filter to only the selected subject
+if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
+  sub_id_prefix <- paste0("sub-", SELECTED_SUB)
+}
 
 VAS_TARGETS_PRESSURE <- c(10, 20, 30, 40, 50, 60, 70, 80)
 COLOR_RECAL          <- "firebrick"
@@ -193,19 +204,20 @@ if (length(sub_dirs) == 0) stop("No subject directories found in ", SOURCEDATA_D
 
 
 # ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
-# Individual plots don't need to be regenerated for everyone each run.
-# Enter for all subjects.
+# Filter to selected subject (from batch wrapper) OR interactive prompt
 
-sub_input <- if (interactive()) {
-  trimws(readline("Subject ID to plot (e.g. 013 or sub-013), or Enter for all: "))
-} else {
-  ""
-}
-
-if (nzchar(sub_input)) {
-  if (!grepl("^sub-", sub_input)) sub_input <- paste0("sub-", sub_input)
-  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_input]
-  if (length(sub_dirs) == 0) stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_input)
+if (exists("sub_id_prefix")) {
+  # Called from batch wrapper
+  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_id_prefix]
+  if (length(sub_dirs) == 0) stop("Subject not found: ", sub_id_prefix)
+} else if (interactive()) {
+  # Standalone interactive mode
+  sub_input <- trimws(readline("Subject ID to plot (e.g. 013 or sub-013), or Enter for all: "))
+  if (nzchar(sub_input)) {
+    if (!grepl("^sub-", sub_input)) sub_input <- paste0("sub-", sub_input)
+    sub_dirs <- sub_dirs[basename(sub_dirs) == sub_input]
+    if (length(sub_dirs) == 0) stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_input)
+  }
 }
 
 

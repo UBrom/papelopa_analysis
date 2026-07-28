@@ -314,7 +314,9 @@ excluded <- bind_rows(excluded_rows)
 # Load missing data rules (sub, session, block, data_type, reason)
 MISSING_DATA_RULES_PATH <- file.path(PROJECT_ROOT, "config", "missing_data_rules.csv")
 if (file.exists(MISSING_DATA_RULES_PATH)) {
-  missing_data_rules <- vroom(MISSING_DATA_RULES_PATH, col_types = "ccccc")
+  
+  # missing_data_rules <- vroom(MISSING_DATA_RULES_PATH, delim = ",", col_types = "ccccc")
+  missing_data_rules <- read.csv(MISSING_DATA_RULES_PATH, colClasses = "character")
   
   # Apply each rule to both master and excluded tables
   for (table_name in c("master", "excluded")) {

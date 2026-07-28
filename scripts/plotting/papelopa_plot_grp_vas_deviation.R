@@ -27,24 +27,6 @@ MASTER_TABLE <- file.path(PROJECT_ROOT, "data", "master_table.csv")
 OUT_DIR      <- GRP_VAS_DEVIATION_DIR
 OUT_FILE     <- file.path(OUT_DIR, "papelopa_grp_vas_deviation.png")
 
-# ── Colours ───────────────────────────────────────────────────────────────────
-GROUP_COLS_ALL <- c(
-  cognition = "#2471A3",
-  controle  = "#717D7E",
-  exercise  = "#1E8449"
-)
-COL_PRE  <- "#F4D03F"
-COL_POST <- "#E67E22"
-BLOCK_COLS <- c(pre = COL_PRE, post = COL_POST)
-
-# ── Groups to include ─────────────────────────────────────────────
-# Uncomment the line you want:
-# GROUPS_TO_PLOT <- c("controle")
-GROUPS_TO_PLOT <- c("controle", "cognition")
-# GROUPS_TO_PLOT <- c("controle", "cognition", "exercise")
-
-GROUP_COLS <- GROUP_COLS_ALL[GROUPS_TO_PLOT]
-
 # ── Load and prepare data ─────────────────────────────────────────────────────
 master <- read.csv(MASTER_TABLE, stringsAsFactors = FALSE)
 

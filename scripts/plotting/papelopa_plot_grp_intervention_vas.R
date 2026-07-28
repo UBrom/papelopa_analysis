@@ -31,22 +31,7 @@ N_BLOCKS   <- 16L
 N_SESSIONS <- 5L
 SPACING    <- N_BLOCKS + 2L  # extra 2 units for gap around pre/post
 
-# ── Colours ───────────────────────────────────────────────────────────────────
-GROUP_COLS_ALL <- c(
-  cognition = "#2471A3",
-  controle  = "#717D7E",
-  exercise  = "#1E8449"
-)
 
-# ── Groups to include ─────────────────────────────────────────────
-# Uncomment the line you want:
-# GROUPS_TO_PLOT <- c("controle")
-GROUPS_TO_PLOT <- c("controle", "cognition")
-# GROUPS_TO_PLOT <- c("controle", "cognition", "exercise")
-
-GROUP_COLS <- GROUP_COLS_ALL[GROUPS_TO_PLOT]
-COL_PRE  <- "#F4D03F"
-COL_POST <- "#E67E22"
 
 # ── Load and prepare data ─────────────────────────────────────────────────────
 master <- read.csv(MASTER_TABLE, stringsAsFactors = FALSE)

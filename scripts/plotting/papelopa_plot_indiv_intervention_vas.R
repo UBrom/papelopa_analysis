@@ -14,10 +14,16 @@ library(this.path)
 library(ggplot2)
 library(patchwork)
 
+# ── CONFIG ────────────────────────────────────────────────────────────────────
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
 
-# ── CONFIG ────────────────────────────────────────────────────────────────────
+if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
+  # Interactive prompt (your existing code)
+  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
+  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
+}
+
 OUTPUT_DIR <- INTERVENTION_VAS_PLOTS_DIR
 N_BLOCKS    <- 16
 N_DAYS      <- 5

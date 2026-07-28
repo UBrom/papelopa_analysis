@@ -14,39 +14,51 @@
 
 library(ggplot2)
 library(dplyr)
-
-# ── Configuration ─────────────────────────────────────────────────────────────
 library(rprojroot)
 library(this.path)
+
+# ── Configuration ─────────────────────────────────────────────────────────────
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
 
-# ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
-sub_input <- if (interactive()) {
-  trimws(readline("Subject ID (e.g. 015 or sub-015): "))
-} else {
-  ""
+if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
+  # Interactive prompt (your existing code)
+  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
+  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
 }
-if (!nzchar(sub_input)) stop("Subject ID required.")
-sub_id <- if (grepl("^sub-", sub_input)) sub_input else paste0("sub-", sub_input)
+
+# If called from batch wrapper, filter to only the selected subject
+if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
+  sub_id_prefix <- paste0("sub-", SELECTED_SUB)
+}
+
+# ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
+# If called from batch wrapper, use SELECTED_SUB; otherwise prompt interactively
+if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
+  # Batch mode: SELECTED_SUB and SELECTED_SESS already set by wrapper
+  sub_id <- paste0("sub-", SELECTED_SUB)
+  sess_id <- SELECTED_SESS
+} else if (interactive()) {
+  # Interactive mode: prompt for both
+  sub_input <- trimws(readline("Subject ID (e.g. 015 or sub-015): "))
+  if (!nzchar(sub_input)) stop("Subject ID required.")
+  sub_id <- if (grepl("^sub-", sub_input)) sub_input else paste0("sub-", sub_input)
+  
+  sess_input <- trimws(readline("Session ID (e.g. 01 or sess-01) [Enter for sess-01]: "))
+  sess_id <- if (!nzchar(sess_input)) {
+    "sess-01"
+  } else if (grepl("^sess-", sess_input)) {
+    sess_input
+  } else {
+    paste0("sess-", formatC(as.integer(sess_input), width = 2, flag = "0"))
+  }
+} else {
+  stop("Subject ID required.")
+}
 
 if (!sub_id %in% list.files(SOURCEDATA_DIR)) {
   stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_id)
 }
-
-sess_input <- if (interactive()) {
-  trimws(readline("Session ID (e.g. 01 or sess-01) [Enter for sess-01]: "))
-} else {
-  ""
-}
-sess_id <- if (!nzchar(sess_input)) {
-  "sess-01"
-} else if (grepl("^sess-", sess_input)) {
-  sess_input
-} else {
-  paste0("sess-", formatC(as.integer(sess_input), width = 2, flag = "0"))
-}
-
 # ── Resolve directories ────────────────────────────────────────────────────────
 sub_id_nohyphen  <- gsub("-", "", sub_id)           # sub015
 sess_num         <- gsub("sess-0*", "", sess_id)    # 5  (strip leading zeros)

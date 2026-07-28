@@ -16,17 +16,29 @@
 # lives in papelopa_plot_indiv_mri_vas.R. Revisit if a block-level question
 # (e.g. habituation/sensitization) comes up later.
 
-library(rprojroot)
-library(this.path)
-PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
-source(file.path(PROJECT_ROOT, "config.R"))
-library(ggplot2)
-library(dplyr)
-library(readr)
 # TODO: get_arm(), opposite(), and load_mri_vas() are currently duplicated
 # from papelopa_plot_indiv_mri_vas.R. Once both scripts are stable, pull these into
 # a shared R/papelopa_mri_vas_helpers.R (same pattern as papelopa_calibration_helpers.R /
 # papelopa_cpar_helpers.R) and source() it from both places instead.
+
+
+library(rprojroot)
+library(this.path)
+library(ggplot2)
+library(dplyr)
+library(readr)
+
+# ── CONFIG ────────────────────────────────────────────────────────────────────
+PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
+source(file.path(PROJECT_ROOT, "config.R"))
+
+if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
+  # Interactive prompt (your existing code)
+  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
+  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
+}
+
+
 
 COLOR_SESS1 <- "#2166ac"   # blue  — sess-01
 COLOR_SESS2 <- "#1a9641"   # green — sess-02

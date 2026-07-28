@@ -43,15 +43,6 @@ dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 
-# GROUPS_TO_PLOT <- c("cognition", "controle", "exercise")
-GROUPS_TO_PLOT <- c("cognition", "controle")
-
-GROUP_COLS <- c(
-  cognition = "#2471A3",
-  controle  = "#717D7E",
-  exercise  = "#1E8449"
-)
-
 GROUP_LABELS <- c(
   cognition = "Cognition",
   controle  = "Controle",
