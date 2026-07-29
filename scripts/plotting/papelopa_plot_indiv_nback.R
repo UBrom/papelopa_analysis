@@ -40,7 +40,7 @@ master <- read.csv(MASTER_TABLE, stringsAsFactors = FALSE)
 if (!dir.exists(OUT_DIR)) dir.create(OUT_DIR, recursive = TRUE)
 
 df <- master |>
-  filter(sub_id == SELECTED_SUB,
+  filter(sub_id == paste0("sub-", SELECTED_SUB),
          group == "cognition",
          block_type == "active") |>
   select(session, block, nback_hits, nback_false) |>
@@ -49,8 +49,8 @@ df <- master |>
                values_to = "rate") |>
   mutate(
     metric = recode(metric,
-                     nback_hits  = "Hit rate",
-                     nback_false = "False rate")
+                    nback_hits  = "Hit rate",
+                    nback_false = "False rate")
   )
 
 if (nrow(df) == 0 || all(is.na(df$rate))) {

@@ -179,21 +179,34 @@ sub_dirs <- sort(list.dirs(SOURCEDATA_DIR, full.names = TRUE, recursive = FALSE)
 sub_dirs <- sub_dirs[grepl("sub-\\d+$", basename(sub_dirs))]
 
 # ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
-# Individual plots don't need to be regenerated for everyone each run.
-# Enter for all subjects.
-sub_input <- if (interactive()) {
-  trimws(readline("Subject ID to plot (e.g. 013 or sub-013), or Enter for all: "))
-} else {
-  ""
-}
-if (nzchar(sub_input)) {
-  if (!grepl("^sub-", sub_input)) sub_input <- paste0("sub-", sub_input)
-  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_input]
-  if (length(sub_dirs) == 0) stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_input)
+# If called from batch wrapper, use SELECTED_SUB; otherwise prompt
+if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
+  # Batch mode: filter to only the selected subject
+  sub_id_prefix <- paste0("sub-", SELECTED_SUB)
+  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_id_prefix]
+  if (length(sub_dirs) == 0) {
+    message("⚠ Subject not found: ", sub_id_prefix)
+    invisible(NULL)
+  } else {
+    for (sub_dir in sub_dirs) {
+      sub_id <- basename(sub_dir)
+      message("Plotting accuracy: ", sub_id)
+      run_accuracy_plots(sub_id, SOURCEDATA_DIR, rand)
+    }
+  }
+} else if (interactive()) {
+  # Interactive mode: prompt for subject
+  sub_input <- trimws(readline("Subject ID to plot (e.g. 013 or sub-013), or Enter for all: "))
+  if (nzchar(sub_input)) {
+    if (!grepl("^sub-", sub_input)) sub_input <- paste0("sub-", sub_input)
+    sub_dirs <- sub_dirs[basename(sub_dirs) == sub_input]
+    if (length(sub_dirs) == 0) stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_input)
+  }
+  
+  for (sub_dir in sub_dirs) {
+    sub_id <- basename(sub_dir)
+    message("Plotting accuracy: ", sub_id)
+    run_accuracy_plots(sub_id, SOURCEDATA_DIR, rand)
+  }
 }
 
-for (sub_dir in sub_dirs) {
-  sub_id <- basename(sub_dir)
-  message("Plotting accuracy: ", sub_id)
-  run_accuracy_plots(sub_id, SOURCEDATA_DIR, rand)
-}

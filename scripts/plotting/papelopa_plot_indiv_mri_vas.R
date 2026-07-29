@@ -149,8 +149,18 @@ plot_mri_vas <- function(sub_id, sourcedata, rand) {
 sub_dirs <- sort(list.dirs(SOURCEDATA_DIR, full.names = TRUE, recursive = FALSE))
 sub_dirs <- sub_dirs[grepl("sub-\\d+$", sub_dirs)]
 
-if (length(sub_dirs) == 0) stop("No subject directories found in ", SOURCEDATA_DIR)
+# ← ADD THIS SECTION:
+# If called from batch wrapper, filter to only the selected subject
+if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
+  sub_id_prefix <- paste0("sub-", SELECTED_SUB)
+  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_id_prefix]
+  if (length(sub_dirs) == 0) {
+    message("⚠ Subject not found: ", sub_id_prefix)
+    return(invisible(NULL))
+  }
+}
 
+if (length(sub_dirs) == 0) stop("No subject directories found in ", SOURCEDATA_DIR)
 processed <- c()
 skipped   <- list()
 

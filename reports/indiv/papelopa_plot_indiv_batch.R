@@ -64,10 +64,10 @@ papelopa_plot_indiv_batch <- function(subID = NULL) {
   # Always run these scripts
   # ==========================================================================
   scripts_always <- c(
-    "papelopa_plot_indiv_calibration.R"
-    # "papelopa_plot_indiv_intervention_vas.R",
-    # "papelopa_plot_indiv_mri_vas.R",
-    # "papelopa_plot_indiv_mri_vas_accuracy.R"
+    "papelopa_plot_indiv_calibration.R",
+    "papelopa_plot_indiv_intervention_vas.R",
+    "papelopa_plot_indiv_mri_vas.R",
+    "papelopa_plot_indiv_mri_vas_accuracy.R"
   )
   
   cat("\n--- Running core plotting scripts ---\n")

@@ -20,6 +20,7 @@ library(rprojroot)
 library(this.path)
 library(dplyr)
 library(readr)
+library(glue)
 
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
@@ -31,19 +32,23 @@ sub_id_full <- paste0("sub-", SUB_ID)
 MASTER_TABLE_PATH <- file.path(PROJECT_ROOT, "data", "master_table.csv")
 master_table <- read_csv(MASTER_TABLE_PATH, show_col_types = FALSE)
 
-# Get subject metadata
+# Get subject metadata from randomization table
 rand_table <- read.csv(
   file.path("C:/Users/bromberg/", "papelopa", "papelopa_randomization_table.csv"),
   stringsAsFactors = FALSE
 )
 
 subject_row <- rand_table[rand_table$subID == as.numeric(SUB_ID), ]
-subject_group <- tolower(subject_row$Group[1])
-subject_domain <- subject_row$Domain[1]
-subject_side <- subject_row$Side[1]
-
-subject_master <- master_table %>%
-  filter(sub_id == SUB_ID)
+if (nrow(subject_row) == 0) {
+  cat(sprintf("⚠ Subject %s not found in randomization table.\n", SUB_ID))
+} else {
+  subject_group <- tolower(subject_row$Group[1])
+  subject_domain <- subject_row$Domain[1]
+  subject_side <- subject_row$Side[1]
+  
+  subject_master <- master_table %>%
+    filter(sub_id == SUB_ID)
+}
 ```
 
 # Subject `r sub_id_full`
@@ -65,10 +70,11 @@ calib_file <- file.path(
   CALIB_PLOTS_DIR, 
   paste0(sub_id_full, "_calibration_regressions.png")
 )
+
 if (file.exists(calib_file)) {
   knitr::include_graphics(calib_file)
 } else {
-  cat("⚠ Calibration plot not found at:", calib_file)
+  cat("⚠ Calibration plot not found.")
 }
 ```
 
@@ -81,14 +87,14 @@ Pain ratings during intervention sessions (pre/active/post blocks).
 ```{r}
 #| out-width: "90%"
 int_vas_file <- file.path(
-  INDIV_DIR,
-  "intervention_vas",
+  INTERVENTION_VAS_PLOTS_DIR,
   paste0(sub_id_full, "_intervention_vas.png")
 )
+
 if (file.exists(int_vas_file)) {
   knitr::include_graphics(int_vas_file)
 } else {
-  cat("⚠ Intervention VAS plot not found at:", int_vas_file)
+  cat("⚠ Intervention VAS plot not found.")
 }
 ```
 
@@ -101,65 +107,116 @@ Stimulus intensity vs. rated VAS during MRI behavioral sessions.
 ```{r}
 #| out-width: "90%"
 mri_vas_file <- file.path(
-  INDIV_DIR,
-  "mri_vas",
+  MRI_VAS_PLOTS_DIR,
   paste0(sub_id_full, "_mri_vas.png")
 )
+
 if (file.exists(mri_vas_file)) {
   knitr::include_graphics(mri_vas_file)
 } else {
-  cat("⚠ MRI VAS plot not found at:", mri_vas_file)
+  cat("⚠ MRI VAS plot not found.")
 }
 ```
 
 ---
 
-## MRI VAS Accuracy
+## MRI VAS Accuracy 1
 
 Deviation of rating from delivered intensity (rating − intensity_VAS).
 
-```{r}
+```{r, results='asis'}
 #| out-width: "90%"
-mri_accuracy_file <- file.path(
-  INDIV_DIR,
-  "mri_vas_accuracy",
-  paste0(sub_id_full, "_mri_vas_accuracy.png")
+
+block <- "L1"
+accuracy_file <- file.path(
+  MRI_VAS_ACCURACY_PLOTS_DIR,
+  paste0(sub_id_full, "_accuracy_", block, ".png")
 )
-if (file.exists(mri_accuracy_file)) {
-  knitr::include_graphics(mri_accuracy_file)
+
+if (file.exists(accuracy_file)) {
+  knitr::include_graphics(accuracy_file)
 } else {
-  cat("⚠ MRI VAS Accuracy plot not found at:", mri_accuracy_file)
+  cat("⚠ *No accuracy plot available.*\n")
+}
+```
+
+---
+
+## MRI VAS Accuracy 2
+
+Deviation of rating from delivered intensity (rating − intensity_VAS).
+
+```{r, results='asis'}
+#| out-width: "90%"
+
+block <- "L2"
+accuracy_file <- file.path(
+  MRI_VAS_ACCURACY_PLOTS_DIR,
+  paste0(sub_id_full, "_accuracy_", block, ".png")
+)
+
+if (file.exists(accuracy_file)) {
+  knitr::include_graphics(accuracy_file)
+} else {
+  cat("⚠ *No accuracy plot available.*\n")
+}
+```
+
+---
+
+## MRI VAS Accuracy 3
+
+Deviation of rating from delivered intensity (rating − intensity_VAS).
+
+```{r, results='asis'}
+#| out-width: "90%"
+
+block <- "L3"
+accuracy_file <- file.path(
+  MRI_VAS_ACCURACY_PLOTS_DIR,
+  paste0(sub_id_full, "_accuracy_", block, ".png")
+)
+
+if (file.exists(accuracy_file)) {
+  knitr::include_graphics(accuracy_file)
+} else {
+  cat("⚠ *No accuracy plot available.*\n")
 }
 ```
 
 ---
 
 ```{r, include = subject_group == "exercise"}
-# Exercise group section
 ```
 
 ## Exercise HR
 
 Heart rate response across exercise intervention sessions (group-specific).
 
-```{r}
+```{r, results='asis', eval = subject_group == "exercise"}
 #| out-width: "90%"
-exercise_file <- file.path(
-  INDIV_DIR,
-  "exercise_hr",
-  paste0(sub_id_full, "_sess-01_exercise_hr.png")
-)
-if (file.exists(exercise_file)) {
-  knitr::include_graphics(exercise_file)
-} else {
-  cat("⚠ Exercise HR plot not found. (Expected only for exercise group subjects.)")
+
+for (sess_num in 1:5) {
+  sess_id <- sprintf("sess-%02d", sess_num)
+  exercise_file <- file.path(
+    EXERCISE_HR_PLOTS_DIR,
+    paste0(sub_id_full, "_", sess_id, "_exercise_hr.png")
+  )
+  
+  cat(sprintf("### Session %d\n\n", sess_num))
+  
+  if (file.exists(exercise_file)) {
+    knitr::include_graphics(exercise_file)
+  } else {
+    cat("⚠ *No exercise HR data collected in this session.*\n")
+  }
+  cat("\n\n")
 }
 ```
 
 ---
 
 ```{r, include = subject_group == "cognition"}
-# Cognition group section
 ```
 
 ## N-back
@@ -169,10 +226,10 @@ Cognitive performance during N-back task intervention sessions (group-specific).
 ```{r}
 #| out-width: "90%"
 nback_file <- file.path(
-  INDIV_DIR,
-  "nback",
+  NBACK_PLOTS_DIR,
   paste0(sub_id_full, "_nback.png")
 )
+
 if (file.exists(nback_file)) {
   knitr::include_graphics(nback_file)
 } else {
