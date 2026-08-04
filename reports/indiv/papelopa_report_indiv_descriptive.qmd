@@ -188,12 +188,12 @@ if (file.exists(accuracy_file)) {
 
 ```{r, include = subject_group == "exercise"}
 ```
-
+<!--
 ## Exercise HR
 
 Heart rate response across exercise intervention sessions (group-specific).
-
-```{r, results='asis', eval = subject_group == "exercise"}
+-->
+```{r, results='asis', eval = FALSE} 
 #| out-width: "90%"
 
 for (sess_num in 1:5) {

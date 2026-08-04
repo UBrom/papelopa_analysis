@@ -11,6 +11,7 @@
 
 library(rprojroot)
 library(this.path)
+library(dplyr)
 library(ggplot2)
 library(patchwork)
 
@@ -43,29 +44,24 @@ rand_table$subID <- gsub("\r", "", rand_table$subID)  # strip Windows line endin
 GROUP_MAP <- setNames(tolower(rand_table$Group), rand_table$subID)
 
 
+# ── LOAD MASTER TABLE ──────────────────────────────────────────────────────────
+master_table <- read.csv(file.path(PROJECT_ROOT, "data", "master_table.csv"))
+
 # ── HELPERS ───────────────────────────────────────────────────────────────────
 
-#' Load all available VAS CSVs for one subject
+#' Load VAS data for one subject from master table
 #' Returns data.frame(day, block, vas, x) where x is global trial index
-load_vas <- function(sub_id, sourcedata) {
-  all_data <- list()
-
-  for (day in 1:N_DAYS) {
-    sess    <- sprintf("sess-%02d", day)
-    csv_file <- file.path(sourcedata, sub_id, "intervention", sess,
-                           sprintf("%s_%s_vas.csv", sub_id, sess))
-    if (!file.exists(csv_file)) next
-
-    d <- tryCatch(read.csv(csv_file), error = function(e) NULL)
-    if (is.null(d) || nrow(d) == 0) next
-
-    d$day <- day
-    d$x   <- (day - 1) * N_BLOCKS + d$block   # global x position
-    all_data[[length(all_data) + 1]] <- d
-  }
-
-  if (length(all_data) == 0) return(NULL)
-  do.call(rbind, all_data)
+#' Missing data rules are already applied in master_table
+load_vas <- function(sub_id, master_table) {
+  df <- master_table |>
+    filter(sub_id == !!sub_id) |>
+    mutate(day = session,
+           vas = vas_rating,
+           x = (day - 1) * N_BLOCKS + block) |>
+    select(day, block, vas, x)
+  
+  if (nrow(df) == 0) return(NULL)
+  df
 }
 
 
@@ -201,15 +197,14 @@ plot_vas <- function(sub_id, df, df_est, fit, group) {
 
 # ── MAIN LOOP ─────────────────────────────────────────────────────────────────
 
-sub_dirs <- sort(list.dirs(SOURCEDATA_DIR, full.names = TRUE, recursive = FALSE))
-sub_dirs <- sub_dirs[grepl("sub-\\d+$", sub_dirs)]
+# Get unique subjects from master table
+unique_subs <- sort(unique(master_table$sub_id))
 
-# ← ADD THIS SECTION:
 # If called from batch wrapper, filter to only the selected subject
 if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
   sub_id_prefix <- paste0("sub-", SELECTED_SUB)
-  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_id_prefix]
-  if (length(sub_dirs) == 0) {
+  unique_subs <- unique_subs[unique_subs == sub_id_prefix]
+  if (length(unique_subs) == 0) {
     message("⚠ Subject not found: ", sub_id_prefix)
     return(invisible(NULL))
   }
@@ -218,20 +213,14 @@ if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
 processed <- c()
 skipped   <- list()
 
-
-
-processed <- c()
-skipped   <- list()
-
-for (sub_dir in sub_dirs) {
-  sub_id  <- basename(sub_dir)
+for (sub_id in unique_subs) {
   sub_num <- as.integer(gsub("sub-0*", "", sub_id))
   group <- ifelse(as.character(sub_num) %in% names(GROUP_MAP),
                   GROUP_MAP[as.character(sub_num)], "unknown")
 
-  df <- load_vas(sub_id, SOURCEDATA_DIR)
+  df <- load_vas(sub_id, master_table)
   if (is.null(df)) {
-    skipped[[sub_id]] <- "no VAS data found"
+    skipped[[sub_id]] <- "no VAS data found in master table"
     next
   }
 

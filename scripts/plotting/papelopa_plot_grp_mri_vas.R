@@ -26,6 +26,7 @@ library(dplyr)
 library(readr)
 library(rprojroot)
 library(this.path)
+library(ggh4x)
 
 # Resolve project root relative to this script's own location, not the
 # working directory or active RStudio project — avoids collisions with
@@ -123,6 +124,20 @@ df <- df |>
     group          = factor(group, levels = GROUPS_TO_PLOT)
   )
 
+# ── PREPARE ───────────────────────────────────────────────────────────────────
+
+df <- df |>
+  filter(!is.na(rating)) |>
+  mutate(
+    sess_label     = factor(sess, levels = 1:2,
+                            labels = c("sess-01", "sess-02")),
+    stim_label     = factor(stim, levels = c("heat", "pressure"),
+                            labels = c("Heat", "Pressure")),
+    intensity_f    = factor(intensity_VAS, levels = c(30, 50, 70),
+                            labels = c("VAS 30", "VAS 50", "VAS 70")),
+    group          = factor(group, levels = GROUPS_TO_PLOT)
+  )
+
 # Subject means per sess × stim × intensity × group
 sub_means <- df |>
   group_by(sub_id, group, sess_label, stim_label, intensity_f) |>
@@ -181,7 +196,7 @@ p <- ggplot() +
              aes(x = sess_label, y = mean_vas, colour = group),
              shape = 21, fill = "white", size = 3, stroke = 0.8) +
   
-  facet_grid(stim_label ~ intensity_f) +
+  facet_nested(. ~ stim_label + intensity_f) +
   
   scale_colour_manual(values = GROUP_COLS, labels = legend_labels,
                       name = "Group") +
@@ -197,8 +212,9 @@ p <- ggplot() +
   theme_bw(base_size = 11) +
   theme(
     plot.title         = element_text(face = "bold", size = 13),
-    plot.subtitle      = element_text(size = 9, colour = "grey40"),
-    strip.text         = element_text(size = 9, face = "bold"),
+    plot.subtitle      = element_text(size = 11, colour = "grey40"),
+    strip.text.x       = element_text(size = 9, face = "bold"),
+    strip.background.x = element_rect(colour = "black", linewidth = 0.4, fill = NA),
     panel.grid.minor   = element_blank(),
     panel.grid.major.x = element_blank(),
     legend.position    = "top",
@@ -209,5 +225,5 @@ p <- ggplot() +
 
 # ── SAVE ──────────────────────────────────────────────────────────────────────
 
-ggsave(OUT_FILE, plot = p, width = 10, height = 7, dpi = 150)
+ggsave(OUT_FILE, plot = p, width = 14, height = 5.5, dpi = 150)
 message("Saved: ", OUT_FILE)
