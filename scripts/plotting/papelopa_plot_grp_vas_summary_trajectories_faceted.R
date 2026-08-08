@@ -27,7 +27,7 @@ OUT_DIR      <- GRP_VAS_SUMMARY_DIR
 OUT_FILE     <- file.path(OUT_DIR, "papelopa_grp_vas_summary_trajectories_faceted.png")
 
 # Magnitude threshold for trajectory classification (VAS points)
-MAGNITUDE_THRESHOLD <- 2
+MAGNITUDE_THRESHOLD <- 3
 
 # ── Load and prepare data ─────────────────────────────────────────────────────
 master <- read.csv(MASTER_TABLE, stringsAsFactors = FALSE)
@@ -68,46 +68,51 @@ group_stats <- sub_means |>
 
 
 # ── Identify subjects deviating from group pattern ───────────────────────────
+# MAGNITUDE_THRESHOLD defined at top of script
 
 subject_patterns <- sub_means |>
   pivot_wider(names_from = block_type, values_from = vas_mean) |>
   mutate(
-    change_pre_to_active = active - pre,
+    change_pre_to_active  = active - pre,
     change_active_to_post = post - active
   )
+
+# Classify the group-level pattern for each transition
+classify_dir <- function(x, thr) {
+  ifelse(x >=  thr, "increase",
+         ifelse(x <= -thr, "decrease", "stable"))
+}
+
+# Does a subject's change match the expected group direction?
+matches_dir <- function(change, dir, thr) {
+  ifelse(dir == "increase", change >=  thr,
+         ifelse(dir == "decrease", change <= -thr,
+                abs(change) <= thr))
+}
 
 group_changes <- subject_patterns |>
   group_by(group) |>
   summarise(
-    mean_change_pre_to_active = mean(change_pre_to_active, na.rm = TRUE),
-    mean_change_active_to_post = mean(change_active_to_post, na.rm = TRUE),
+    mean_pre_active  = mean(change_pre_to_active,  na.rm = TRUE),
+    mean_active_post = mean(change_active_to_post, na.rm = TRUE),
     .groups = "drop"
+  ) |>
+  mutate(
+    dir_pre_active  = classify_dir(mean_pre_active,  MAGNITUDE_THRESHOLD),
+    dir_active_post = classify_dir(mean_active_post, MAGNITUDE_THRESHOLD)
   )
-
-
 
 expected_patterns <- subject_patterns |>
   left_join(group_changes, by = "group") |>
   mutate(
-    # Direction: same sign as group mean
-    dir_pre_active = sign(change_pre_to_active) == sign(mean_change_pre_to_active),
-    dir_active_post = sign(change_active_to_post) == sign(mean_change_active_to_post),
-    # Magnitude: within threshold of group mean
-    mag_pre_active = abs(change_pre_to_active - mean_change_pre_to_active) <= MAGNITUDE_THRESHOLD,
-    mag_active_post = abs(change_active_to_post - mean_change_active_to_post) <= MAGNITUDE_THRESHOLD,
-    # Expected only if BOTH direction AND magnitude correct for both transitions
-    trajectory_type = ifelse(
-      (dir_pre_active & mag_pre_active) & (dir_active_post & mag_active_post),
-      "Expected",
-      "Outlier"
-    )
+    match_pre_active  = matches_dir(change_pre_to_active,  dir_pre_active,  MAGNITUDE_THRESHOLD),
+    match_active_post = matches_dir(change_active_to_post, dir_active_post, MAGNITUDE_THRESHOLD),
+    trajectory_type   = ifelse(match_pre_active & match_active_post, "Expected", "Outlier")
   ) |>
   select(sub_id, group, trajectory_type)
 
-
 sub_means <- sub_means |>
   left_join(expected_patterns, by = c("sub_id", "group"))
-
 
 # ── Create faceted plot ───────────────────────────────────────────────────────
 

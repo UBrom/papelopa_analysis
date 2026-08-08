@@ -160,8 +160,8 @@ p <- ggplot() +
     name   = "Block type:",
     # Also need ribbon fill — handled via group colour above for geom_ribbon
     
-    # Limit fill legend to block type values only
-    limits = c("active", "pre", "post")
+    # # Limit fill legend to block type values only
+    # limits = c("active", "pre", "post")
   ) +
 
   # control the order and placement
