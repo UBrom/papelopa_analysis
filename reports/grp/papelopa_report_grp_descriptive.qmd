@@ -82,7 +82,7 @@ with individual trajectories
 knitr::include_graphics(file.path(GRP_VAS_SUMMARY_DIR, "papelopa_grp_vas_summary_trajectories_faceted.png"))
 ```
 
-#### -> plotted as VAS deviation (different perspective)
+#### -> plotted as VAS deviation (same data, different perspective)
 
 Signed deviation of pre/post VAS scores from each subject's own per-session
 active-block baseline.
@@ -110,7 +110,7 @@ Left vs. right arm distinction.
 knitr::include_graphics(file.path(GRP_MRI_VAS_DIR, "papelopa_plot_grp_mri_vas_lr.png"))
 ```
 
-#### -> plotted by accuracy
+#### -> plotted by accuracy (same data, different perspective)
 
 Deviation of rating from delivered intensity (rating − intensity_VAS), faceted
 by stimulus type × VAS intensity.

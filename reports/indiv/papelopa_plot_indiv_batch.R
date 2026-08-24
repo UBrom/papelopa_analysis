@@ -34,7 +34,7 @@ papelopa_plot_indiv_batch <- function(subID = NULL) {
   # ==========================================================================
   # NOTE: Randomization table is in sibling papelopa/ repo
   rand_table <- read.csv(
-    file.path("C:/Users/bromberg/", "papelopa", "papelopa_randomization_table.csv"),
+    file.path("C:/Users/bromberg/", "papelopa", "papelopa_randomization_table_analyses.csv"),
     stringsAsFactors = FALSE
   )
   

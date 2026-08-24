@@ -9,7 +9,7 @@
 # Color:  group (cognition / controle / exercise)
 # Faint individual subject lines shown behind group means.
 #
-# Input:  sourcedata/ TSVs + papelopa_randomization_table.csv
+# Input:  sourcedata/ TSVs + papelopa_randomization_table_analyses.csv
 # Output: derivatives/grp/mri_vas/papelopa_plot_grp_mri_vas_lr.png
 #
 # NOTE — EXCEPTION: this script reads sourcedata/ directly instead of
@@ -56,7 +56,7 @@ GROUP_LABELS <- c(
 
 # ── RANDOMIZATION TABLE ───────────────────────────────────────────────────────
 
-rand <- read.csv(RANDOMIZATION_TABLE, stringsAsFactors = FALSE)
+rand <- read.csv2(RANDOMIZATION_TABLE, stringsAsFactors = FALSE)
 rand$subID <- as.integer(gsub("\r", "", rand$subID))
 
 

@@ -1,13 +1,15 @@
 # scripts/plotting/papelopa_plot_indiv_intervention_vas.R
 #
-# Plots VAS ratings across intervention days per subject.
+# Plots VAS ratings across intervention days for one or more subjects.
 # - Blocks 1 (pre) and 16 (post) shown in distinct colors
 # - Blocks 2-15 (intervention) shown in main color
 # - Linear regression fitted on blocks 2:15 across all available days
 # - Missing days estimated from regression, shown as open circles
 # - One PNG per subject saved to derivatives/indiv/intervention_vas/
 #
-# Usage: source in RStudio, or Rscript scripts/plotting/papelopa_plot_indiv_intervention_vas.R
+# Usage: source in RStudio (prompts for subject IDs), or run from a batch
+# wrapper that sets SKIP_INDIV_PROMPT <- TRUE and SELECTED_SUBS before
+# sourcing. See R/papelopa_subject_selection_helpers.R for details.
 
 library(rprojroot)
 library(this.path)
@@ -18,14 +20,9 @@ library(patchwork)
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
+source(file.path(PROJECT_ROOT, "R", "papelopa_subject_selection_helpers.R"))
 
-if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
-  # Interactive prompt (your existing code)
-  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
-  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
-}
-
-OUTPUT_DIR <- INTERVENTION_VAS_PLOTS_DIR
+OUTPUT_DIR  <- INTERVENTION_VAS_PLOTS_DIR
 N_BLOCKS    <- 16
 N_DAYS      <- 5
 MAIN_BLOCKS <- 2:15   # blocks used for regression
@@ -38,14 +35,14 @@ COLOR_LINE  <- "gray40"    # regression line
 COLOR_VAS70 <- "#CC0000"   # VAS=70 reference line
 
 # Group assignments (from randomization table)
-rand_table <- read.csv(RANDOMIZATION_TABLE,
-                       stringsAsFactors = FALSE)
+rand_table <- read.csv2(RANDOMIZATION_TABLE, stringsAsFactors = FALSE)
 rand_table$subID <- gsub("\r", "", rand_table$subID)  # strip Windows line endings
 GROUP_MAP <- setNames(tolower(rand_table$Group), rand_table$subID)
 
 
 # ── LOAD MASTER TABLE ──────────────────────────────────────────────────────────
 master_table <- read.csv(file.path(PROJECT_ROOT, "data", "master_table.csv"))
+
 
 # ── HELPERS ───────────────────────────────────────────────────────────────────
 
@@ -59,7 +56,7 @@ load_vas <- function(sub_id, master_table) {
            vas = vas_rating,
            x = (day - 1) * N_BLOCKS + block) |>
     select(day, block, vas, x)
-  
+
   if (nrow(df) == 0) return(NULL)
   df
 }
@@ -195,25 +192,18 @@ plot_vas <- function(sub_id, df, df_est, fit, group) {
 }
 
 
+# ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
+
+available_subs <- sort(unique(master_table$sub_id))
+selected_subs  <- select_subjects(available_subs)
+
+
 # ── MAIN LOOP ─────────────────────────────────────────────────────────────────
-
-# Get unique subjects from master table
-unique_subs <- sort(unique(master_table$sub_id))
-
-# If called from batch wrapper, filter to only the selected subject
-if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
-  sub_id_prefix <- paste0("sub-", SELECTED_SUB)
-  unique_subs <- unique_subs[unique_subs == sub_id_prefix]
-  if (length(unique_subs) == 0) {
-    message("⚠ Subject not found: ", sub_id_prefix)
-    return(invisible(NULL))
-  }
-}
 
 processed <- c()
 skipped   <- list()
 
-for (sub_id in unique_subs) {
+for (sub_id in selected_subs) {
   sub_num <- as.integer(gsub("sub-0*", "", sub_id))
   group <- ifelse(as.character(sub_num) %in% names(GROUP_MAP),
                   GROUP_MAP[as.character(sub_num)], "unknown")
@@ -242,9 +232,9 @@ for (sub_id in unique_subs) {
 
   if (!is.null(result)) {
     processed <- c(processed, sub_id)
-    cat(sprintf("  \u2713  %s (%s)\n", sub_id, group))
+    cat(sprintf("  ✓  %s (%s)\n", sub_id, group))
   } else {
-    cat(sprintf("  \u2717  %s — %s\n", sub_id, skipped[[sub_id]]))
+    cat(sprintf("  ✗  %s — %s\n", sub_id, skipped[[sub_id]]))
   }
 }
 

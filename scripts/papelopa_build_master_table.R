@@ -5,7 +5,7 @@
 #
 # Sources per row:
 #   Identity:    sub_id, group, domain, session, block, block_type
-#   VAS:         vas_rating (from sub-XXX_sess-xx_vas.csv)
+#   VAS:         vas_rating (from sub-XXX_sess-xx_vas.csv), vas_z (derived)
 #   CPAR:        n_peaks, total_stim_dur, block_onset (from block_summary CSV)
 #   Daily items: di_q1..di_q5, di_q1_text (from daily_items CSV)
 #   Nback:       nback_hits, nback_false, nback_rt (cognition only; from nbackdata CSV)
@@ -28,7 +28,7 @@ source(file.path(PROJECT_ROOT, "config.R"))
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 SOURCEDATA   <- "C:/Users/bromberg/papelopa/sourcedata"
-RAND_TABLE   <- "C:/Users/bromberg/papelopa/papelopa_randomization_table.csv"
+RAND_TABLE   <- "C:/Users/bromberg/papelopa/papelopa_randomization_table_analyses.csv"
 OUT_DIR      <- "C:/Users/bromberg/papelopa_analysis/data"
 OUT_FILE     <- file.path(OUT_DIR, "master_table.csv")
 EXCLUDED_FILE <- file.path(OUT_DIR, "excluded_subjects_table.csv")
@@ -61,10 +61,20 @@ read_mat_safe <- function(path) {
   })
 }
 
+# Within-subject z-score: mean 0, SD 1 per subject, using that subject's own
+# non-NA values in x. Returns NA (not Inf/NaN) when a subject has fewer than
+# 2 valid values or zero variance, since a z-score is undefined/unstable then.
+zscore_safe <- function(x) {
+  n_valid <- sum(!is.na(x))
+  s <- sd(x, na.rm = TRUE)
+  if (n_valid < 2 || is.na(s) || s == 0) return(rep(NA_real_, length(x)))
+  (x - mean(x, na.rm = TRUE)) / s
+}
+
 if (!dir.exists(OUT_DIR)) dir.create(OUT_DIR, recursive = TRUE)
 
 # ── Randomization table ───────────────────────────────────────────────────────
-rand <- read.csv(RAND_TABLE, stringsAsFactors = FALSE) |>
+rand <- read.csv2(RAND_TABLE, stringsAsFactors = FALSE) |>
   rename_with(tolower) |>
   mutate(subid = as.integer(subid))
 
@@ -103,7 +113,7 @@ for (sub_dir in sub_dirs) {
   } else {
     message("  No FTP file found")
   }
-  
+
 
   # ── Loop over sessions ────────────────────────────────────────────────────
   for (sess in seq_len(N_SESSIONS)) {
@@ -122,12 +132,12 @@ for (sub_dir in sub_dirs) {
     bs <- NULL
     if (length(bs_files) > 0) {
       bs <- read.csv(file.path(sess_dir, bs_files[1]))
-      
+
       # debugging
       message("  bs cols: ", paste(names(bs), collapse=", "))
-      
-      
-      
+
+
+
     } else {
       message("  No block_summary: ", sess_label)
     }
@@ -172,7 +182,7 @@ for (sub_dir in sub_dirs) {
     # ── Nback (cognition only) ────────────────────────────────────────────────
     nback_by_block <- NULL
     if (group == "cognition") {
-      
+
       nb_files <- lf(sess_dir,
                      pattern = sprintf("sub%s_day-%d_nbackdata_.*\\.csv", sub_pad, sess))
       if (length(nb_files) > 0) {
@@ -187,9 +197,9 @@ for (sub_dir in sub_dirs) {
             .groups     = "drop"
           ) |>
           rename(block = Block)
-        
+
       } else {
-        
+
         message("  No nback CSV: ", sess_label, " (run export_nback_to_csv.m first)")
       }
     }
@@ -210,17 +220,17 @@ for (sub_dir in sub_dirs) {
     }
 
     # ── Assemble rows for this session ────────────────────────────────────────
-    
+
     # debugging line:
     message("  vas_ratings length: ", length(vas_ratings))
-    
-    
-    
+
+
+
     for (blk in seq_len(N_BLOCKS)) {
-      
+
       block_type <- if (blk == START_BLOCK) "pre" else
         if (blk == END_BLOCK)   "post" else "active"
-      
+
       # CPAR block summary
       n_stimuli      <- NA_real_
       total_stim_dur <- NA_real_
@@ -234,7 +244,7 @@ for (sub_dir in sub_dirs) {
           block_onset    <- bs_row$block_onset
         }
       }
-    
+
 
       # Nback for this block
       nback_hits  <- NA_real_
@@ -261,7 +271,7 @@ for (sub_dir in sub_dirs) {
           on_target  <- pw_row$on_target[1]
         }
       }
-      
+
 
       row <- data.frame(
         sub_id         = sub_id,
@@ -271,10 +281,10 @@ for (sub_dir in sub_dirs) {
         block          = as.integer(blk),
         block_type     = block_type,
         vas_rating     = as.numeric(vas_ratings[blk]),
-        
+
         # n_peaks        = as.numeric(n_peaks),
         n_stimuli      = as.numeric(n_stimuli),
-        
+
         total_stim_dur = as.numeric(total_stim_dur),
         block_onset    = as.numeric(block_onset),
         di_q1          = as.numeric(di_vals[["di_q1"]]),
@@ -314,43 +324,43 @@ excluded <- bind_rows(excluded_rows)
 # Load missing data rules (sub, session, block, data_type, reason)
 MISSING_DATA_RULES_PATH <- file.path(PROJECT_ROOT, "config", "missing_data_rules.csv")
 if (file.exists(MISSING_DATA_RULES_PATH)) {
-  
+
   # missing_data_rules <- vroom(MISSING_DATA_RULES_PATH, delim = ",", col_types = "ccccc")
   missing_data_rules <- read.csv(MISSING_DATA_RULES_PATH, colClasses = "character")
-  
+
   # Apply each rule to both master and excluded tables
   for (table_name in c("master", "excluded")) {
     tbl <- if (table_name == "master") master else excluded
-    
+
     if (nrow(tbl) == 0) next  # Skip if table is empty
-    
+
     for (i in seq_len(nrow(missing_data_rules))) {
       rule <- missing_data_rules[i, ]
       sub <- rule$sub
       sess <- rule$session
       block_spec <- rule$block
       data_col <- rule$data_type
-      
+
       # Check if column exists
       if (!data_col %in% names(tbl)) {
-        warning(sprintf("Column '%s' not found in %s table for rule: %s %s", 
+        warning(sprintf("Column '%s' not found in %s table for rule: %s %s",
                         data_col, table_name, sub, sess))
         next
       }
-      
+
       # Build filter: sub_id and session always match
       mask <- tbl$sub_id == sub & tbl$session == sess
-      
+
       # Add block filter if not "all"
       if (block_spec != "all") {
         block_nums <- as.numeric(strsplit(block_spec, ",")[[1]])
         mask <- mask & tbl$block %in% block_nums
       }
-      
+
       # Set the column to NA where mask is TRUE
       tbl[[data_col]][mask] <- NA_real_
     }
-    
+
     # Update the table
     if (table_name == "master") master <- tbl else excluded <- tbl
   }
@@ -358,9 +368,34 @@ if (file.exists(MISSING_DATA_RULES_PATH)) {
   warning(sprintf("Missing data rules file not found: %s", MISSING_DATA_RULES_PATH))
 }
 
+# ============================================================================
+# Within-subject z-scored VAS
+# ============================================================================
+# vas_z standardizes each subject's OWN vas_rating values to mean 0, SD 1,
+# using every non-NA rating that subject has in this table (all sessions,
+# all block types — pre, active, post — pooled). This corrects for
+# between-subject differences in how the 0-100 VAS scale gets used (some
+# subjects rate consistently higher/lower, or use a narrower/wider range,
+# than others), so relative changes become comparable across subjects and
+# groups. It is computed once, here, so every downstream script (group- and
+# individual-level) reads the same z-scores rather than each recomputing its
+# own basis. Applied after the missing-data rules above, so masked-out
+# values never contribute to a subject's mean/SD.
+master <- master |>
+  group_by(sub_id) |>
+  mutate(vas_z = zscore_safe(vas_rating)) |>
+  ungroup()
+
+if (nrow(excluded) > 0) {
+  excluded <- excluded |>
+    group_by(sub_id) |>
+    mutate(vas_z = zscore_safe(vas_rating)) |>
+    ungroup()
+}
+
 # Reorder columns cleanly (same layout for both tables)
 col_order <- c("sub_id", "group", "domain_first", "session", "block", "block_type",
-               "vas_rating",
+               "vas_rating", "vas_z",
                "n_stimuli", "total_stim_dur", "block_onset",
                "di_q1", "di_q2", "di_q3", "di_q4", "di_q5", "di_q1_text",
                "nback_hits", "nback_false", "nback_rt",

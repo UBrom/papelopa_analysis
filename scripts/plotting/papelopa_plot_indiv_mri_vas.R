@@ -7,6 +7,11 @@
 # Points:   filled by VAS target (30 / 50 / 70)
 #
 # One PNG per subject saved to derivatives/indiv/mri_vas/.
+#
+# Usage: source in RStudio (prompts for subject IDs), or run from a batch
+# wrapper that sets SKIP_INDIV_PROMPT <- TRUE and SELECTED_SUBS before
+# sourcing. See R/papelopa_subject_selection_helpers.R for details.
+
 library(rprojroot)
 library(this.path)
 library(ggplot2)
@@ -16,13 +21,7 @@ library(readr)
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
-
-if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
-  # Interactive prompt (your existing code)
-  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
-  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
-}
-
+source(file.path(PROJECT_ROOT, "R", "papelopa_subject_selection_helpers.R"))
 
 COLOR_SESS1 <- "#2166ac"   # blue  — sess-01
 COLOR_SESS2 <- "#1a9641"   # green — sess-02
@@ -33,7 +32,7 @@ COLOR_70    <- "#d73027"   # red
 
 # ── RANDOMIZATION TABLE ───────────────────────────────────────────────────────
 
-rand <- read_csv(RANDOMIZATION_TABLE, show_col_types = FALSE)
+rand <- read_csv2(RANDOMIZATION_TABLE, show_col_types = FALSE)
 
 
 # ── HELPERS ───────────────────────────────────────────────────────────────────
@@ -81,7 +80,7 @@ load_mri_vas <- function(sub_id, sourcedata) {
 plot_mri_vas <- function(sub_id, sourcedata, rand) {
 
   # Subject info from randomization table
-  sub_num  <- as.integer(sub(("sub-"), "", sub_id))
+  sub_num  <- as.integer(sub("sub-", "", sub_id))
   sub_rand <- rand |> filter(subID == sub_num) |> slice(1)
   if (nrow(sub_rand) == 0) {
     message(sub_id, ": not found in randomization table"); return(NULL)
@@ -144,23 +143,18 @@ plot_mri_vas <- function(sub_id, sourcedata, rand) {
 }
 
 
-# ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+# ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
 
 sub_dirs <- sort(list.dirs(SOURCEDATA_DIR, full.names = TRUE, recursive = FALSE))
 sub_dirs <- sub_dirs[grepl("sub-\\d+$", sub_dirs)]
-
-# ← ADD THIS SECTION:
-# If called from batch wrapper, filter to only the selected subject
-if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
-  sub_id_prefix <- paste0("sub-", SELECTED_SUB)
-  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_id_prefix]
-  if (length(sub_dirs) == 0) {
-    message("⚠ Subject not found: ", sub_id_prefix)
-    return(invisible(NULL))
-  }
-}
-
 if (length(sub_dirs) == 0) stop("No subject directories found in ", SOURCEDATA_DIR)
+
+selected_subs <- select_subjects(basename(sub_dirs))
+sub_dirs      <- sub_dirs[basename(sub_dirs) %in% selected_subs]
+
+
+# ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+
 processed <- c()
 skipped   <- list()
 
@@ -185,9 +179,9 @@ for (sub_dir in sub_dirs) {
 
   if (!is.null(result)) {
     processed <- c(processed, sub_id)
-    cat(sprintf("  \u2713  %s\n", sub_id))
+    cat(sprintf("  ✓  %s\n", sub_id))
   } else {
-    cat(sprintf("  \u2717  %s — %s\n", sub_id, skipped[[sub_id]]))
+    cat(sprintf("  ✗  %s — %s\n", sub_id, skipped[[sub_id]]))
   }
 }
 

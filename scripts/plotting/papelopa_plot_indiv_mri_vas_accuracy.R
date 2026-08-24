@@ -15,12 +15,16 @@
 # Block is deliberately NOT folded in here — that level of detail already
 # lives in papelopa_plot_indiv_mri_vas.R. Revisit if a block-level question
 # (e.g. habituation/sensitization) comes up later.
-
+#
 # TODO: get_arm(), opposite(), and load_mri_vas() are currently duplicated
-# from papelopa_plot_indiv_mri_vas.R. Once both scripts are stable, pull these into
-# a shared R/papelopa_mri_vas_helpers.R (same pattern as papelopa_calibration_helpers.R /
-# papelopa_cpar_helpers.R) and source() it from both places instead.
-
+# from papelopa_plot_indiv_mri_vas.R. Once both scripts are stable, pull these
+# into a shared R/papelopa_mri_vas_helpers.R (same pattern as
+# papelopa_calibration_helpers.R / papelopa_cpar_helpers.R) and source() it
+# from both places instead.
+#
+# Usage: source in RStudio (prompts for subject IDs), or run from a batch
+# wrapper that sets SKIP_INDIV_PROMPT <- TRUE and SELECTED_SUBS before
+# sourcing. See R/papelopa_subject_selection_helpers.R for details.
 
 library(rprojroot)
 library(this.path)
@@ -31,14 +35,7 @@ library(readr)
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
-
-if (!exists("SKIP_INDIV_PROMPT") || !SKIP_INDIV_PROMPT) {
-  # Interactive prompt (your existing code)
-  SELECTED_SUB <- readline(prompt = "Enter subject ID (e.g., 001): ")
-  SELECTED_SUB <- sprintf("%03d", as.numeric(SELECTED_SUB))
-}
-
-
+source(file.path(PROJECT_ROOT, "R", "papelopa_subject_selection_helpers.R"))
 
 COLOR_SESS1 <- "#2166ac"   # blue  — sess-01
 COLOR_SESS2 <- "#1a9641"   # green — sess-02
@@ -46,7 +43,7 @@ COLOR_SESS2 <- "#1a9641"   # green — sess-02
 
 # ── RANDOMIZATION TABLE ──────────────────────────────────────────────────────
 
-rand <- read_csv(RANDOMIZATION_TABLE, show_col_types = FALSE)
+rand <- read_csv2(RANDOMIZATION_TABLE, show_col_types = FALSE)
 
 
 # ── HELPERS (duplicated — see TODO above) ────────────────────────────────────
@@ -128,7 +125,7 @@ base_accuracy_plot <- function(dat) {
     scale_fill_manual(values = c("sess-01" = COLOR_SESS1,
                                  "sess-02" = COLOR_SESS2),
                       name = "Session") +
-    labs(x = "Target VAS", y = "Deviation in VAS (rating \u2212 target)") +
+    labs(x = "Target VAS", y = "Deviation in VAS (rating − target)") +
     theme_minimal(base_size = 11) +
     theme(panel.grid.minor = element_blank(),
           panel.spacing.x  = unit(1.5, "lines"))
@@ -136,24 +133,28 @@ base_accuracy_plot <- function(dat) {
 
 plot_accuracy_l1 <- function(dat, sub_id) {
   base_accuracy_plot(dat) +
-    ggtitle(paste(sub_id, "\u2014 VAS accuracy (all blocks, sides, modalities)"))
+    ggtitle(paste(sub_id, "— VAS accuracy (all blocks, sides, modalities)"))
 }
 
 plot_accuracy_l2 <- function(dat, sub_id) {
   base_accuracy_plot(dat) +
     facet_wrap(~stim_label) +
-    ggtitle(paste(sub_id, "\u2014 VAS accuracy by modality"))
+    ggtitle(paste(sub_id, "— VAS accuracy by modality"))
 }
 
 plot_accuracy_l3 <- function(dat, sub_id) {
   base_accuracy_plot(dat) +
     facet_grid(arm_label ~ stim_label) +
-    ggtitle(paste(sub_id, "\u2014 VAS accuracy by modality x side"))
+    ggtitle(paste(sub_id, "— VAS accuracy by modality x side"))
 }
 
 
 # ── DRIVER ────────────────────────────────────────────────────────────────────
 
+#' Build and save all three accuracy panels for one subject.
+#' Returns invisible(NULL) (with a message) if the subject has no usable
+#' data — this is a skip, not an error, so the caller checks for it
+#' explicitly rather than via tryCatch.
 run_accuracy_plots <- function(sub_id, sourcedata = SOURCEDATA_DIR, rand = rand) {
 
   dat <- prep_accuracy_data(sub_id, sourcedata, rand)
@@ -174,39 +175,42 @@ run_accuracy_plots <- function(sub_id, sourcedata = SOURCEDATA_DIR, rand = rand)
   invisible(specs)
 }
 
-#  ── RUN FOR ALL SUBJECTS ───────────────────────────────────────────────────────
-sub_dirs <- sort(list.dirs(SOURCEDATA_DIR, full.names = TRUE, recursive = FALSE))
-sub_dirs <- sub_dirs[grepl("sub-\\d+$", basename(sub_dirs))]
 
 # ── SUBJECT SELECTION ─────────────────────────────────────────────────────────
-# If called from batch wrapper, use SELECTED_SUB; otherwise prompt
-if (exists("SKIP_INDIV_PROMPT") && SKIP_INDIV_PROMPT) {
-  # Batch mode: filter to only the selected subject
-  sub_id_prefix <- paste0("sub-", SELECTED_SUB)
-  sub_dirs <- sub_dirs[basename(sub_dirs) == sub_id_prefix]
-  if (length(sub_dirs) == 0) {
-    message("⚠ Subject not found: ", sub_id_prefix)
-    invisible(NULL)
-  } else {
-    for (sub_dir in sub_dirs) {
-      sub_id <- basename(sub_dir)
-      message("Plotting accuracy: ", sub_id)
-      run_accuracy_plots(sub_id, SOURCEDATA_DIR, rand)
+
+sub_dirs <- sort(list.dirs(SOURCEDATA_DIR, full.names = TRUE, recursive = FALSE))
+sub_dirs <- sub_dirs[grepl("sub-\\d+$", basename(sub_dirs))]
+if (length(sub_dirs) == 0) stop("No subject directories found in ", SOURCEDATA_DIR)
+
+selected_subs <- select_subjects(basename(sub_dirs))
+
+
+# ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+
+processed <- c()
+skipped   <- list()
+
+for (sub_id in selected_subs) {
+  result <- tryCatch(
+    run_accuracy_plots(sub_id, SOURCEDATA_DIR, rand),
+    error = function(e) {
+      skipped[[sub_id]] <<- conditionMessage(e)
+      NULL
     }
-  }
-} else if (interactive()) {
-  # Interactive mode: prompt for subject
-  sub_input <- trimws(readline("Subject ID to plot (e.g. 013 or sub-013), or Enter for all: "))
-  if (nzchar(sub_input)) {
-    if (!grepl("^sub-", sub_input)) sub_input <- paste0("sub-", sub_input)
-    sub_dirs <- sub_dirs[basename(sub_dirs) == sub_input]
-    if (length(sub_dirs) == 0) stop("Subject not found in ", SOURCEDATA_DIR, ": ", sub_input)
-  }
-  
-  for (sub_dir in sub_dirs) {
-    sub_id <- basename(sub_dir)
-    message("Plotting accuracy: ", sub_id)
-    run_accuracy_plots(sub_id, SOURCEDATA_DIR, rand)
+  )
+
+  if (!is.null(result)) {
+    processed <- c(processed, sub_id)
+    cat(sprintf("  ✓  %s\n", sub_id))
+  } else {
+    if (is.null(skipped[[sub_id]])) skipped[[sub_id]] <- "no data or not in randomization table"
+    cat(sprintf("  ✗  %s — %s\n", sub_id, skipped[[sub_id]]))
   }
 }
 
+cat(sprintf("\nDone. Plotted %d subjects, skipped %d.\n",
+            length(processed), length(skipped)))
+if (length(skipped) > 0) {
+  cat("Skipped:\n")
+  for (nm in names(skipped)) cat(sprintf("  %s: %s\n", nm, skipped[[nm]]))
+}

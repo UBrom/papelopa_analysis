@@ -21,7 +21,7 @@ if (!exists("PROJECT_ROOT")) {
 }
 
 # ── RAW DATA PATHS (papelopa/, sibling repo) ───────────────────────────────────
-RANDOMIZATION_TABLE <- "C:/Users/bromberg/papelopa/papelopa_randomization_table.csv"
+RANDOMIZATION_TABLE <- "C:/Users/bromberg/papelopa/papelopa_randomization_table_analyses.csv"
 SOURCEDATA_DIR       <- "C:/Users/bromberg/papelopa/sourcedata"
 PHENOTYPE_DIR        <- "C:/Users/bromberg/papelopa/phenotype"
 

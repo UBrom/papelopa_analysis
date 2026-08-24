@@ -27,7 +27,7 @@ OUT_DIR      <- GRP_VAS_SUMMARY_DIR
 OUT_FILE     <- file.path(OUT_DIR, "papelopa_grp_vas_summary_trajectories_faceted.png")
 
 # Magnitude threshold for trajectory classification (VAS points)
-MAGNITUDE_THRESHOLD <- 3
+MAGNITUDE_THRESHOLD <- 4
 
 # ── Load and prepare data ─────────────────────────────────────────────────────
 master <- read.csv(MASTER_TABLE, stringsAsFactors = FALSE)

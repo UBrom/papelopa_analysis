@@ -34,7 +34,7 @@ master_table <- read_csv(MASTER_TABLE_PATH, show_col_types = FALSE)
 
 # Get subject metadata from randomization table
 rand_table <- read.csv(
-  file.path("C:/Users/bromberg/", "papelopa", "papelopa_randomization_table.csv"),
+  file.path("C:/Users/bromberg/", "papelopa", "papelopa_randomization_table_analyses.csv"),
   stringsAsFactors = FALSE
 )
 
