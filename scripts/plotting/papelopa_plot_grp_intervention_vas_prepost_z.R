@@ -22,6 +22,7 @@ library(this.path)
 library(dplyr)
 library(ggplot2)
 library(patchwork)
+library(tidyverse)
 
 PROJECT_ROOT <- find_root(is_rstudio_project, path = this.dir())
 source(file.path(PROJECT_ROOT, "config.R"))
@@ -125,6 +126,7 @@ Y_LABEL_POS <- y_hi + y_pad * 1.4
 
 plot_panel <- function(pdata, title, subtitle) {
   gs <- pdata$group_stats
+  dodge <- position_dodge(width = 0.5)   # define once, near the top of plot_panel()
 
   p <- ggplot(gs, aes(x = x_pos, y = mean_z, colour = group))
 
@@ -138,9 +140,12 @@ plot_panel <- function(pdata, title, subtitle) {
     # Linear regression per group, spanning that group's first-to-last point
     geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.8) +
     # SEM whiskers on every mean point
-    geom_errorbar(aes(ymin = ymin, ymax = ymax), width = 0.15, linewidth = 0.5) +
+    geom_errorbar(aes(ymin = ymin, ymax = ymax), width = 0.15, linewidth = 0.5,
+                  position = dodge) +
+    
     # Mean points — border = group colour, fill = pre/post
-    geom_point(aes(fill = pt_type), shape = 21, size = 2.5, stroke = 0.6) +
+    geom_point(aes(fill = pt_type), shape = 21, size = 2.5, stroke = 0.6,
+               position = dodge) +
 
     scale_colour_manual(values = GROUP_COLS, labels = group_labels, name = "Group") +
     # pre/post fill is redundant with the x-axis labels below — no separate legend

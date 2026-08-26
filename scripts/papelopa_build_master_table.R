@@ -28,7 +28,7 @@ source(file.path(PROJECT_ROOT, "config.R"))
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 SOURCEDATA   <- "C:/Users/bromberg/papelopa/sourcedata"
-RAND_TABLE   <- "C:/Users/bromberg/papelopa/papelopa_randomization_table_analyses.csv"
+RAND_TABLE   <- "C:/Users/bromberg/papelopa/mydocs/papelopa_randomization_table_analyses.csv"
 OUT_DIR      <- "C:/Users/bromberg/papelopa_analysis/data"
 OUT_FILE     <- file.path(OUT_DIR, "master_table.csv")
 EXCLUDED_FILE <- file.path(OUT_DIR, "excluded_subjects_table.csv")
@@ -393,9 +393,59 @@ if (nrow(excluded) > 0) {
     ungroup()
 }
 
+# ============================================================================
+# Within-subject baseline-centered VAS
+# ============================================================================
+# vas_bc expresses each rating as an offset from that subject's own first
+# pre-block rating (session 1, block 1 = START_BLOCK) — collected before any
+# active-block/intervention exposure. Unlike vas_z above (pooled mean/SD
+# across ALL of a subject's ratings, including the very active/post blocks
+# under comparison), vas_bc uses a single, fixed, pre-treatment reference, so
+# a real intervention effect can't leak into the normalization itself. Stays
+# in raw VAS points: vas_bc = 0 means "same as this subject's first
+# pre-rating"; negative = lower, positive = higher. NA throughout for any
+# subject whose own session-1/block-1 rating is itself missing.
+
+# vas_bc anchors to each subject's EARLIEST available pre-block rating, not
+# hardcoded session 1 — so a subject whose session-01 appointment never took
+# place (not lost data, genuinely not conducted) still gets a correct,
+# non-fabricated baseline: their actual first exposure, whichever session
+# it fell on. vas_baseline_session records which session that was, so it's
+# visible (not silent) when a subject's reference point isn't session 1.
+add_baseline_centered <- function(df) {
+  baseline <- df |>
+    filter(block == START_BLOCK, !is.na(vas_rating)) |>
+    arrange(sub_id, session) |>
+    group_by(sub_id) |>
+    slice(1) |>
+    ungroup() |>
+    select(sub_id, vas_baseline = vas_rating, vas_baseline_session = session)
+  
+  df |>
+    left_join(baseline, by = "sub_id") |>
+    mutate(vas_bc = vas_rating - vas_baseline) |>
+    select(-vas_baseline)
+}
+
+master <- add_baseline_centered(master)
+if (nrow(excluded) > 0) {
+  excluded <- add_baseline_centered(excluded)
+}
+
+
+# if you ever want to test or plot by exposure count rather than calendar day
+# dense_rank(session) gives everyone else 1,2,3,4,5 unchanged, and gives 
+# sub-013/026 1,2,3,4 for their sessions 2–5 — a clean "how many times has this 
+# subject been through the protocol" variable, independent of calendar slot.
+master <- master |>
+  group_by(sub_id) |>
+  mutate(exposure_num = dense_rank(session)) |>
+  ungroup()
+
+#-------------------------------------------------------------------------------
 # Reorder columns cleanly (same layout for both tables)
 col_order <- c("sub_id", "group", "domain_first", "session", "block", "block_type",
-               "vas_rating", "vas_z",
+               "vas_rating", "vas_z", "vas_bc", "vas_baseline_session",
                "n_stimuli", "total_stim_dur", "block_onset",
                "di_q1", "di_q2", "di_q3", "di_q4", "di_q5", "di_q1_text",
                "nback_hits", "nback_false", "nback_rt",
